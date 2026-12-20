@@ -98,8 +98,10 @@ function light(){
 function center(){
  return [(innerWidth/2-x)/w,(innerHeight/2-y)/h]
 }
+function baseHeight(){return Math.max(innerHeight,innerWidth/2,790)}
+function minimumZoom(){return Math.min(innerWidth/2,innerHeight)*.9/baseHeight()}
 function dimensions(){
- h=Math.max(innerHeight,innerWidth/2,790)*zoom
+ h=baseHeight()*zoom
  w=2*h
  scene.style.width=w+'px'
  scene.style.height=h+'px'
@@ -121,7 +123,7 @@ function fly(a,b){
 }
 function magnify(f,a=innerWidth/2,b=innerHeight/2){
  const u=(a-x)/w,v=(b-y)/h
- zoom=clamp(zoom*f,1,2.8)
+ zoom=clamp(zoom*f,minimumZoom(),2.8)
  dimensions()
  pan(a-u*w,b-v*h)
 }
@@ -141,6 +143,7 @@ function mapView(){
  button(nav,'Profissional',()=>fly(.78,.48))
  button(foot,'−',()=>magnify(.8))
  button(foot,'+',()=>magnify(1.25))
+ button(foot,'Visão geral',()=>{zoom=minimumZoom();dimensions();focus(.5,.5)})
  button(foot,'Pendências',list,'active')
  const sun=button(foot,['Auto','Dia','Noite'][lightMode],()=>{
  lightMode=(lightMode+1)%3
@@ -188,8 +191,8 @@ async function traffic(){
 }
 
 function pan(a,b){
- x=Math.min(0,Math.max(innerWidth-w,a))
- y=Math.min(0,Math.max(innerHeight-h,b))
+ x=w<=innerWidth?(innerWidth-w)/2:Math.min(0,Math.max(innerWidth-w,a))
+ y=h<=innerHeight?(innerHeight-h)/2:Math.min(0,Math.max(innerHeight-h,b))
  scene.style.transform='translate3d('+x+'px,'+y+'px,0)'
  for(const p of scene.querySelectorAll('.place'))p.style.translate=((x+(w-innerWidth)/2)*.025)+'px '+((y+(h-innerHeight)/2)*.035)+'px'
  if(!mode){const q=center()[0];nav.querySelectorAll("button").forEach((el,i)=>el.classList.toggle("active",i===(q<.423?0:q>.56?2:1)));return}
