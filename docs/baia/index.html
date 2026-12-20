@@ -156,10 +156,10 @@ function mapView(){
 async function traffic(){
  const engine=new PIXI.Application()
  await engine.init({width:1774,height:887,backgroundAlpha:0,preference:'webgl',resolution:1})
- const [sheet,tram]=await Promise.all(['porto.png','objects.png'].map(url=>PIXI.Assets.load(url)))
+ const sheet=await PIXI.Assets.load('porto.png')
  const movers=[]
  function add(k,width,seconds,y,delay,reverse=false){
- const tex=k===9?new PIXI.Texture({source:tram.source,frame:new PIXI.Rectangle(0,0,tram.width,tram.height*.56)}):new PIXI.Texture({source:sheet.source,frame:new PIXI.Rectangle((k%3)*sheet.width/3,sheet.height*2/3,sheet.width/3,sheet.height/3)})
+ const tex=new PIXI.Texture({source:sheet.source,frame:new PIXI.Rectangle((k%3)*sheet.width/3,sheet.height*2/3,sheet.width/3,sheet.height/3)})
  const s=new PIXI.Sprite(tex)
  s.anchor.set(.5,1)
  s.width=width
@@ -168,10 +168,10 @@ async function traffic(){
  engine.stage.addChild(s)
  movers.push({s,k,seconds,y,delay,reverse})
  }
- add(6,53,26,413,.17)
- add(6,49,27,397,.42,true)
+ add(6,38,26,413,.17)
+ add(6,36,27,397,.42,true)
  add(7,73,82,864,.63)
- add(9,106,36,420,.66)
+ 
  for(let i=0;i<6;i++)add(8,28,100+i*5,642,i*.16,i%2)
  engine.ticker.maxFPS=30
  engine.ticker.add(()=>{
@@ -181,8 +181,10 @@ async function traffic(){
  const a=(m.reverse?1-p:p)*2000-110
  m.s.x=a
  m.s.visible=m.k!==8||a<697||a>1035
- const d=(a-340)/106
- m.s.y=m.y+(Math.abs(d)<1&&[6,9].includes(m.k)?(m.reverse?-1:1)*96*Math.sqrt(1-d*d):0)+(m.k===8?Math.sin(time*6)*1.2:0)
+ const t=clamp((a-222)/231,0,1)
+ const curve=m.reverse?-72:68
+ if(m.k===6)m.s.rotation=Math.atan(curve*Math.PI*Math.sin(2*Math.PI*t)/231)
+ m.s.y=m.y+(m.k===6?curve*Math.sin(Math.PI*t)**2:0)+(m.k===8?Math.sin(time*6)*1.2:0)
  }
  })
  app=engine
@@ -250,7 +252,7 @@ function render(){
  tram.className='tram'
  tram.style.bottom=mode?(group>=3?'15%':group?'4%':'17%'):'21%'
  if(!mode)tram.style.width='11%'
- scene.append(tram)
+ if(group<3)scene.append(tram)
  }else desk()
  button(foot,'‹',()=>visit(mode||1,(id+14)%15)).ariaLabel='Anterior'
  button(foot,mode===2?'Voltar à rua':mode?'Entrar':'Percorrer a rua',()=>mode===2?visit(1,id,true):visit(mode+1),'active')
