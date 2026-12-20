@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Torre · Laboratório</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090c16;color:#f0f4ff;font:16px system-ui;--accent:#98f5dc;--line:#ffffff20}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer,main{width:min(1140px,90%);margin:auto}
+header{padding:26px 0;border-bottom:1px solid var(--line)}
+strong{letter-spacing:3px}
+small,footer{font:12px monospace;letter-spacing:1px;color:#a6afc5}
+nav{gap:4px;padding:4px;background:#ffffff0c;border-radius:30px}
+button,a{color:inherit;background:transparent;border:0;padding:11px 17px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none;border-radius:28px}
+button:hover,a:hover{background:#ffffff15}
+.active,#start{background:var(--accent);color:#101726}
+section{display:grid;grid-template-columns:4fr 6fr;align-items:center;min-height:72vh}
+[hidden]{display:none!important}
+h1{font:normal clamp(54px,6.2vw,96px)/1 Georgia;letter-spacing:-.055em;margin:24px 0}
+p{color:#afb8cb;line-height:1.6;max-width:340px}
+#states{display:flex;flex-wrap:wrap;gap:6px;margin-top:30px}
+#states button{border:1px solid var(--line)}
+canvas{width:100%;display:block}
+footer{border-top:1px solid var(--line);padding:22px 0}
+body.os{background:radial-gradient(ellipse at 78% 20%,#322957,transparent 60%),#10111d;--accent:#cabbff}
+#desk{padding:48px 0;display:block}
+h2{font-size:clamp(32px,4vw,56px);font-weight:450;letter-spacing:-.045em;margin:10px 0 32px}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+article{padding:26px;background:#ffffff08;border:1px solid var(--line);border-radius:24px}
+label{display:flex;gap:14px;align-items:center;padding:19px 0;border-bottom:1px solid var(--line);cursor:pointer}
+input{accent-color:var(--accent);width:20px;height:20px}
+:checked+span{text-decoration:line-through;opacity:.5}
+label small{margin-left:auto}
+progress{width:100%;height:7px;accent-color:var(--accent);margin:20px 0}
+#timer{text-align:center;background:radial-gradient(circle,#674dc355,transparent 70%)}
+#clock{font-size:64px;letter-spacing:-3px;font-variant-numeric:tabular-nums;margin:26px 0}
+#timer p{margin:20px auto}
+@media(max-width:720px){
+header{flex-wrap:wrap;padding:16px 0}
+nav{order:3;width:100%}
+nav a{flex:1;text-align:center}
+section,.grid{grid-template-columns:1fr}
+canvas{grid-row:1;width:min(100%,390px);margin:auto}
+h1{margin:10px 0}
+#states{margin:16px 0 30px}
+button,a{padding:10px 12px}
+article{padding:18px}
+footer{font-size:10px}
+}
+</style>
+<header><strong>◭ TORRE</strong><nav><a href="#arte">03 · Arte generativa</a><a href="#sistema">04 · Sistema pessoal</a></nav><small>DEMO LOCAL</small></header>
+<main>
+<section id="art">
+<div><small>03 / RETRATO DO DIA</small><h1>Em fluxo</h1><p id="caption"></p>
+<div id="states"><button>Fluxo</button><button>Pressão</button><button>Foco</button><button>Pausa</button></div></div>
+<canvas width="1100" height="1100" aria-label="Escultura de linhas animadas"></canvas>
+</section>
+<section id="desk" hidden>
+<small>04 / ESPAÇO DE TRABALHO</small>
+<h2>Bom dia. Por onde começar?</h2>
+<div class="grid">
+<article><div class="row"><b>Plano de hoje</b><small id="count"></small></div>
+<progress max="4"></progress>
+<label><input type="checkbox" checked><span>Organizar a semana</span><small>08:30</small></label>
+<label><input type="checkbox"><span>Revisar proposta</span><small>09:00</small></label>
+<label><input type="checkbox"><span>Planejar lançamento</span><small>11:00</small></label>
+<label><input type="checkbox"><span>Caminhar no parque</span><small>17:30</small></label>
+</article>
+<article id="timer"><small>◉ SESSÃO DE FOCO</small><div id="clock">25:00</div><b id="next"></b><p id="tip"></p><button id="start">Iniciar foco</button> <button id="reset">Reiniciar</button></article>
+</div></section>
+</main>
+<footer><span>TORRE / LAB</span><span>Dados fictícios · Nada é salvo</span></footer>
+<script>
+const get = selector => document.querySelector(selector)
+const canvas = get('canvas')
+const ctx = canvas.getContext('2d')
+const modes = [
+  ['Em fluxo','O dia está equilibrado. As linhas seguem o mesmo ritmo, com espaço entre uma atividade e outra.',165,245,3,.17],
+  ['Sob pressão','As demandas se acumulam. As curvas se cruzam e o ritmo acelera.',350,25,8,.32],
+  ['Em foco','Uma prioridade ocupa o centro. As linhas se alinham em torno dela.',210,285,2,.07],
+  ['Em pausa','O dia desacelera. As curvas se abrem e a respiração fica mais longa.',32,320,1,.12]
+]
+let mode = 0
+let phase = 0
+let frame
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  cancelAnimationFrame(frame)
+  if(get('#art').hidden) return
+  const [, ,a,b,k,amp] = modes[mode]
+  phase += [.006,.014,.005,.002][mode]
+  ctx.clearRect(0,0,1100,1100)
+  ctx.globalCompositeOperation = 'lighter'
+  for(let j=0;j<105;j++){
+    const u = j/104
+    ctx.beginPath()
+    for(let i=0;i<=400;i++){
+      const t = i*Math.PI/200
+      const r = (160+205*u)*(1+amp*Math.sin(k*t+phase+u*4)+.09*Math.cos(5*t-phase*2+u*6))
+      const x = 550+r*Math.cos(t)+58*Math.sin(phase+u*5)
+      const y = 550+r*Math.sin(t)+46*Math.cos(phase+u*5)
+      ctx.lineTo(x,y)
+    }
+    ctx.strokeStyle = 'hsla('+(a+(b-a)*u)+',92%,65%,.58)'
+    ctx.lineWidth = 1.25
+    ctx.stroke()
+  }
+  if(!reduced) frame = requestAnimationFrame(draw)
+}
+const buttons = [...document.querySelectorAll('#states button')]
+function select(i){
+  mode = i
+  get('h1').textContent = modes[i][0]
+  get('#caption').textContent = modes[i][1]
+  buttons.forEach((button,n)=>button.classList.toggle('active',i===n))
+  draw()
+}
+buttons.forEach((button,i)=>button.onclick = ()=>select(i))
+function route(){
+  const os = location.hash === '#sistema'
+  document.body.classList.toggle('os',os)
+  get('#art').hidden = os
+  get('#desk').hidden = !os
+  document.querySelectorAll('a').forEach((a,i)=>a.classList.toggle('active',i===Number(os)))
+  draw()
+}
+onhashchange = route
+select(0)
+route()
+let seconds = 1500
+let end = 0
+function tick(){
+  if(end) seconds = Math.max(0,Math.ceil((end-Date.now())/1000))
+  if(!seconds) end = 0
+  get('#clock').textContent = [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+  get('#start').textContent = end ? 'Pausar' : seconds===1500 ? 'Iniciar foco' : seconds ? 'Continuar' : 'Nova sessão'
+}
+get('#start').onclick = ()=>{
+  if(!seconds) seconds = 1500
+  end = end ? 0 : Date.now()+seconds*1000
+  tick()
+}
+get('#reset').onclick = ()=>{
+  end = 0
+  seconds = 1500
+  tick()
+}
+setInterval(tick,500)
+function update(){
+  const done = document.querySelectorAll('input:checked').length
+  get('progress').value = done
+  get('#count').textContent = done+' / 4'
+  get('#next').textContent = get('input:not(:checked) + span')?.textContent || 'Dia concluído'
+  get('#tip').textContent = ['Comece pela primeira tarefa da manhã.','Confira o escopo e os prazos antes de revisar os valores.','Escolha uma data e defina os próximos passos.','Reserve um tempo ao ar livre.','Tudo pronto. Aproveite a pausa.'][done===4 ? 4 : [...document.querySelectorAll('input')].findIndex(input=>!input.checked)]
+}
+get('#desk').onchange = update
+update()
+</script>
+</html>
