@@ -1,7 +1,7 @@
 import { addresses, address, useAddresses, tasksFrom, summarize, today, loadState, persist, update } from './model.js'
 import { clamp, reduce, geometry as interiorGeometry, coverFrame, animate, gestures } from './camera.js'
 import { lotAnchor, lotSpot, placeLots, shapeLot, traceLot } from './map-lots.js'
-import { button, element, icon, count, building, territory, facade, desk } from './views.js'
+import { dressRoom, button, element, icon, count, building, territory, facade, desk } from './views.js'
 import { createSound } from './sound.js'
 import { editor, directory, volumes } from './panels.js'
 import { folderView } from './folders.js'
@@ -11,6 +11,7 @@ import { settingsPanel, loadPrefs, savePrefs, clearPrefs } from './settings.js'
 import { loadPositions, savePositions } from './positions.js'
 import { doorX, streetFor, streetView } from './streets.js'
 import { frameRoom, roomFocus, roomImage } from './interiors.js'
+import { promenade } from './figures.js'
 import { traffic } from './traffic.js'
 const $ = (selector) => document.querySelector(selector)
 const viewport = $('main')
@@ -31,7 +32,7 @@ const maxZoom = () => Math.max(3, 2200 / geometry('map', overview()).height)
 const overview = () => ({ ...mapData.zones.Ponte, zoom: zoomFloor })
 let map = overview()
 let mapLots
-let DEBUG_LOTS = true
+let DEBUG_LOTS = new URLSearchParams(location.search).get('debug') === '1'
 const atOverview = () => map.zoom === zoomFloor
 
 function geometry(mode, view) {
@@ -202,6 +203,7 @@ function draw() {
     }
   }
   if (mode !== 'map') return
+  sound.environment(frame.y, map.zoom, document.body.classList.contains('night'))
   const wide = map.zoom < 1.12
   document.body.classList.toggle('overview', wide)
   scene.classList.toggle('compact', frame.width < 2450)
@@ -211,7 +213,8 @@ function draw() {
   const inFinance = !wide && Math.abs(frame.x - financeX) < 0.07 && frame.y > 0.48 && frame.y < 0.76
   districtName.hidden = !inFinance
   for (const node of scene.querySelectorAll('.building')) {
-    node.tabIndex = wide ? -1 : 0
+    const tab = wide ? -1 : 0
+    if (node.tabIndex !== tab) node.tabIndex = tab
     node.classList.toggle('selected', node.dataset.place === selected)
   }
   const bridge = mapData.zones.Ponte.x
@@ -516,6 +519,7 @@ function light() {
   const night = lighting === 2 || (!lighting && (hour < 6 || hour >= 18))
   document.body.classList.toggle('night', night)
   trafficApp?.setNight(night)
+  sound.environment(map.y, map.zoom, night)
   const toggle = $('#light')
   const label = ['Auto', 'Dia', 'Noite'][lighting]
   toggle.replaceChildren(icon(['auto', 'sun', 'moon'][lighting]), label)
@@ -682,6 +686,14 @@ function mapScene() {
     }
   }
 
+  if (DEBUG_LOTS) drawLots()
+  const labels = element(document.body, 'div', 'territories')
+  for (const area of ['Pessoal', 'Profissional']) {
+    territory(labels, area, groups(area), () => district(area), locate)
+  }
+}
+
+function drawLots() {
   const markers = element(scene, 'div', 'lot-debug')
   markers.hidden = !DEBUG_LOTS
   markers.setAttribute('aria-hidden', 'true')
@@ -702,10 +714,6 @@ function mapScene() {
     if (lot.outline) traceLot(marker, lot.outline)
     element(marker, 'span', '', lot.id)
   }
-  const labels = element(document.body, 'div', 'territories')
-  for (const area of ['Pessoal', 'Profissional']) {
-    territory(labels, area, groups(area), () => district(area), locate)
-  }
 }
 
 function streetScene() {
@@ -719,6 +727,7 @@ function streetScene() {
   if (plan.signs) scene.classList.add('business')
   for (const p of addresses.filter((p) => p.street === group))
     facade(scene, p, groups(p.id), enter, openTask)
+  if (place.look === 4) promenade(scene)
   if (place.look < 3) element(scene, 'div', 'tram').style.bottom = place.look ? '4%' : '17%'
 }
 
@@ -772,6 +781,7 @@ function chooseVolume(size) {
 }
 
 function render() {
+  $('.room-plaque')?.remove()
   $('.territories')?.remove()
   $('.folder-view')?.remove()
   scene.replaceChildren()
@@ -789,6 +799,7 @@ function render() {
   else {
     frameRoom(scene, place)
     desk(table, groups(place.id), editTask, chooseFolder)
+    dressRoom(scene, table, place)
     showFolder()
   }
   draw()
@@ -835,7 +846,8 @@ window.addEventListener('keydown', (e) => {
   if (mode === 'map' && e.key.toLowerCase() === 'd') {
     if (!e.repeat) {
       DEBUG_LOTS = !DEBUG_LOTS
-      $('.lot-debug').hidden = !DEBUG_LOTS
+      if (DEBUG_LOTS) drawLots()
+      else $('.lot-debug')?.remove()
     }
     return
   }
@@ -903,7 +915,10 @@ function syncTraffic() {
       app.setNight(document.body.classList.contains('night'))
       syncTraffic()
     })
-    .catch(() => {})
+    .catch(() => {
+      // O fundo ilustrado e os alvos continuam funcionando sem WebGL.
+      scene.classList.add('static-map')
+    })
 }
 
 reduce.addEventListener('change', syncTraffic)

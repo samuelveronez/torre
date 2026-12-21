@@ -821,3 +821,25 @@ test('Radar crítico aparece antes da revisão, preservando os prazos', () => {
   assert.equal(summarize([item], day)('all')[0].reason, 'Radar crítico')
   assert.equal(summarize([{ ...item, due: shift(day, -1) }], day)('all')[0].kind, 'late')
 })
+
+test('gaivotas alternam planeio e batidas dentro da faixa de água', async () => {
+  const { flightPose } = await import('../public/baia/routes.js')
+  for (let i = 0; i < 3; i++) {
+    const frames = new Set()
+    for (let tick = 0; tick < 5600; tick++) {
+      const { x, y, frame, alpha } = flightPose(tick / 100, i)
+      assert.ok(x >= 482 && x <= 2462 && y >= 1030 && y <= 1190)
+      assert.ok(alpha >= 0 && alpha <= 1)
+      frames.add(frame)
+    }
+    assert.equal(frames.size, 12)
+  }
+})
+
+test('a orla aproxima a água e a noite atenua a rua', async () => {
+  const { harborMix } = await import('../public/baia/routes.js')
+  const center = harborMix(0.58, 1, false)
+  const water = harborMix(0.84, 2.5, false)
+  assert.ok(water[0] > center[0] && water[1] < center[1])
+  assert.ok(harborMix(0.84, 2.5, true)[1] < water[1])
+})

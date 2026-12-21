@@ -1,3 +1,4 @@
+import { harborMix } from './routes.js'
 import { panel } from './panels.js'
 import { button, element, icon } from './views.js'
 
@@ -48,13 +49,20 @@ function ambience(ctx, master, frequency, pace) {
 export function createSound(storage) {
   const prefs = preferences(storage)
   let enabled = false
+  let night = false
+  let harbor = mixes.map
   let scene = 'map'
   let ctx, master, layers, timer
   let revision = 0
 
   function mix() {
     if (!ctx) return
-    layers.forEach((gain, i) => gain.setTargetAtTime(mixes[scene][i], ctx.currentTime, 0.38))
+    const levels = scene === 'map' ? harbor : mixes[scene]
+    layers.forEach((gain, i) => {
+      const quiet = night && scene !== 'map' ? 0.64 : 1
+      gain.cancelScheduledValues(ctx.currentTime)
+      gain.setTargetAtTime(levels[i] * quiet, ctx.currentTime, 0.38)
+    })
     master.gain.setTargetAtTime(enabled ? prefs.volume / 100 : 0, ctx.currentTime, 0.035)
   }
 
@@ -146,6 +154,13 @@ export function createSound(storage) {
 
   document.addEventListener('visibilitychange', sync)
   return {
+    environment(y, zoom, dark) {
+      const next = harborMix(y, zoom, dark)
+      if (night === dark && Math.abs(next[0] - harbor[0]) < 0.008) return
+      night = dark
+      harbor = next
+      mix()
+    },
     mount(parent, mode) {
       scene = mode
       button(parent, '', open).id = 'sound'

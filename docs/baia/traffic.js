@@ -1,5 +1,5 @@
-import { boatPose, lane, routeOpacity, smooth, stroll } from './routes.js'
-import { automobile, frameCount, headlight, skiff, walker, waterGlint } from './figures.js'
+import { flightPose, boatPose, lane, routeOpacity, smooth, stroll } from './routes.js'
+import { gull, lantern, automobile, frameCount, headlight, skiff, walker, waterGlint } from './figures.js'
 
 const avenueSpeed = (x) => {
   const awayFromFountain = smooth((Math.abs(x - 985) - 54) / 100)
@@ -27,6 +27,11 @@ const lanes = [
   ], avenueSpeed),
 ]
 
+const north = [
+  lane([[745, 346], [912, 346, 1118, 346, 1282, 346]], () => 36),
+  lane([[2300, 340], [2070, 340, 1690, 340, 1452, 340]], () => 43),
+]
+
 export async function traffic(width, height) {
   const engine = new PIXI.Application()
   await engine.init({
@@ -34,7 +39,7 @@ export async function traffic(width, height) {
     height,
     backgroundAlpha: 0,
     preference: 'webgl',
-    resolution: 1,
+    resolution: Math.min(1, Math.max(0.65, innerWidth / 1700)),
     autoStart: false,
   })
   const sheet = await PIXI.Assets.load('porto.png')
@@ -53,13 +58,31 @@ export async function traffic(width, height) {
   }
 
   const lightTexture = PIXI.Texture.from(headlight())
-  const paints = ['#e6a82a', '#a74431', '#37787a', '#efe1c0', '#58728c', '#ca853e']
+  const lamp = PIXI.Texture.from(lantern())
+  const lights = new PIXI.Container()
+  engine.stage.addChild(lights)
+  lights.zIndex = 940
+  for (const [x, y] of [[808, 762], [914, 764], [1053, 764], [1173, 764], [1264, 726],
+    [1323, 726], [1378, 726], [1436, 726], [1519, 764], [1644, 764], [1799, 764],
+    [1960, 764], [2122, 764], [2269, 764], [777, 902], [1010, 907], [1202, 907],
+    [1502, 909], [1729, 909], [1910, 909], [2119, 909], [2280, 909]]) {
+    const bulb = sprite(lamp, x, y, 31, 31)
+    lights.addChild(bulb)
+    if (y > 900) {
+      const shimmer = sprite(lamp, x, y + 48, 12, 64)
+      shimmer.alpha = 0.53
+      lights.addChild(shimmer)
+    }
+  }
+  const paints = ['#e6a82a', '#a74431', '#37787a', '#efe1c0', '#58728c', '#ca853e', '#ac523e', '#f7edd6']
   const cars = paints.map((paint, i) => {
-    const lane = lanes[i % 2]
+    const lane = i < 6 ? lanes[i % 2] : north[i - 6]
     const glow = sprite(lightTexture, 0, 739, 38, 15)
     glow.visible = false
     const car = sprite(PIXI.Texture.from(automobile(paint)), 0, 742, 25, 13)
-    return { car, glow, lane, start: [0.205, 0.64, 0.527, 0.946, 0.852, 0.27][i] * lane.duration }
+    const tail = sprite(lamp, 0, 742, 10, 8)
+    tail.tint = 0xff4726
+    return { car, tail, glow, lane, start: [0.205, 0.64, 0.527, 0.946, 0.852, 0.27, 0.28, 0.47][i] * lane.duration }
   })
 
   const frames = new Map()
@@ -83,6 +106,9 @@ export async function traffic(width, height) {
     [1960, 2094, 890, 10, 3.6, 11],
     [2140, 2263, 890, 10, 3.6, 2],
     [1482, 1602, 898, 8.8, 4.2, 1],
+    [1441, 1579, 322, 9.8, 3, 7],
+    [2031, 2251, 322, 10.8, 5, 13],
+    [814, 906, 322, 8.1, 4, 10],
     [995, 1131, 312, 10, 3.4, 8],
     [1659, 1740, 318, 9.3, 4.5, 12],
   ]
@@ -113,22 +139,41 @@ export async function traffic(width, height) {
   const boats = harborRoutes.map((route) => {
     const wake = sprite(wakeTexture, 0, route.y - 1, 89, 14)
     const boat = sprite(route.art, 0, route.y, route.size, route.size * route.art.height / route.art.width)
-    return { route, wake, boat }
+    const beacon = sprite(lamp, 0, route.y + 1, 14, 14)
+    beacon.zIndex = 1300
+    return { route, wake, boat, beacon }
   })
   const glint = PIXI.Texture.from(waterGlint())
   const reflections = [
     [595, 1090, 86], [750, 1138, 99], [980, 1024, 62], [1205, 1080, 99],
     [1350, 977, 68], [1600, 1127, 126], [1870, 1060, 76], [2180, 1142, 104], [2450, 1190, 91],
   ].map(([x, y, width], index) => ({ patch: sprite(glint, x, y, width, 12), phase: index * 2.39, y, width }))
+  const wings = Array.from({ length: 12 }, (_, i) => PIXI.Texture.from(gull(i)))
+  const birds = [0, 1, 2].map(() => sprite(wings[0], 0, 1260, 21, 14))
   let time = 0
-  engine.ticker.maxFPS = 45
+  engine.ticker.maxFPS = innerWidth < 800 ? 30 : 45
   engine.ticker.add((ticker) => {
     time += Math.min(ticker.deltaMS, 80) / 1000
-    for (const { car, glow, lane, start } of cars) {
+    lights.visible = night
+    lights.alpha = 0.9 + Math.sin(time * 1.6) * 0.04
+    for (const [i, bird] of birds.entries()) {
+      bird.visible = !night
+      if (night) continue
+      const pose = flightPose(time, i)
+      bird.position.set(pose.x, pose.y)
+      bird.texture = wings[pose.frame]
+      bird.alpha = pose.alpha
+    }
+    for (const { car, tail, glow, lane, start } of cars) {
       const { x, y, angle } = lane.pose(time + start)
       car.position.set(x, y)
       car.rotation = angle
       car.alpha = routeOpacity(time + start, lane.duration, 1.2)
+      tail.visible = night
+      if (night) {
+        tail.position.set(x - Math.cos(angle) * 11, y - Math.sin(angle) * 11)
+        tail.alpha = car.alpha * (0.58 + 0.4 * (1 - smooth(Math.abs(x - 985) / 160)))
+      }
       glow.visible = night
       if (night) {
         glow.position.set(x + Math.cos(angle) * 15, y + Math.sin(angle) * 15)
@@ -143,12 +188,16 @@ export async function traffic(width, height) {
       const index = pace < 0.2 ? frameCount : Math.floor((stride / 11) * frameCount) % frameCount
       figure.texture = textures[index]
     }
-    for (const { route, wake, boat } of boats) {
+    for (const { route, wake, boat, beacon } of boats) {
       const { x, y, angle, direction, alpha } = boatPose(time + route.start, route)
       boat.position.set(x, y)
       boat.rotation = angle
       boat.scale.x = direction * Math.abs(boat.scale.x)
       boat.alpha = alpha * (night ? 0.84 : 1)
+      beacon.visible = night
+      beacon.position.set(x + direction * 8, y - (route.art === sail ? 9 : 3))
+      beacon.alpha = alpha * 0.95
+      wake.width = 84 + Math.sin(time * 2 + route.start) * 7
       wake.position.set(x - direction * 41, y + (route.art === sail ? 13 : 5))
       wake.scale.x = direction * Math.abs(wake.scale.x)
       wake.alpha = alpha * (night ? 0.3 : 0.62)

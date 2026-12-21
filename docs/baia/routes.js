@@ -128,3 +128,21 @@ export function boatPose(elapsed, route) {
     alpha: routeOpacity(elapsed, duration, 3),
   }
 }
+
+// Pausas entre batidas de asas e arcos longos sobre a água.
+export function flightPose(time, index) {
+  const elapsed = time + 11 - index * 0.75
+  const progress = (elapsed % 56) / 56
+  const beat = (time * 1.85 + index * 0.28) % 7
+  return {
+    x: 482 + 1980 * progress,
+    y: 1110 + Math.sin(progress * Math.PI * 3) * 58 + (index % 2 ? 1 : -1) * 9 * index,
+    frame: beat < 3 ? Math.floor(beat * 12) % 12 : 0,
+    alpha: routeOpacity(elapsed, 56, 4),
+  }
+}
+
+export function harborMix(y, zoom, night) {
+  const shore = smooth((y - 0.55) / 0.27) * smooth((zoom - 1) / 1.3)
+  return [0.37 + shore * 0.21, (0.09 - shore * 0.06) * (night ? 0.45 : 1)]
+}

@@ -221,3 +221,44 @@ export function headlight() {
   ellipse(c, 25, 15, 22, 10, wash)
   return c.canvas
 }
+
+// Lanterna com núcleo pequeno para conservar o brilho durante a redução de escala.
+export function lantern() {
+  const c = surface(32, 32, 3)
+  const glow = c.createRadialGradient(16, 16, 0, 16, 16, 16)
+  glow.addColorStop(0, '#fffde1')
+  glow.addColorStop(0.1, '#fff1ad')
+  glow.addColorStop(0.26, '#ffbd5588')
+  glow.addColorStop(1, '#ff993300')
+  ellipse(c, 16, 16, 16, 16, glow)
+  return c.canvas
+}
+
+export function gull(frame) {
+  const c = surface(30, 20)
+  const lift = 7 * Math.sin(frame * Math.PI / 6)
+  for (const side of [-1, 1]) {
+    const wing = [[15, 11], [15 + side * 6, 8 + lift * 0.55], [15 + side * 13, 10 + lift]]
+    line(c, '#395051', 2.2, wing)
+    line(c, '#fff9df', 1.35, wing)
+  }
+  ellipse(c, 15, 11, 2.7, 1.4, '#fff4da')
+  return c.canvas
+}
+
+// Duas passadas completas, montadas uma vez por estilo e recortadas pelo CSS.
+const strips = new Map()
+export function promenade(scene) {
+  for (const style of [1, 3]) {
+    if (!strips.has(style)) {
+      const strip = surface(22 * frameCount, 28, 3)
+      for (let i = 0; i < frameCount; i++) strip.drawImage(walker(style, i), i * 22, 0, 22, 28)
+      strips.set(style, strip.canvas)
+    }
+    const person = document.createElement('div')
+    person.className = 'quay-walker' + (style === 3 ? ' inbound' : '')
+    person.ariaHidden = 'true'
+    scene.append(person)
+    person.append(strips.get(style))
+  }
+}

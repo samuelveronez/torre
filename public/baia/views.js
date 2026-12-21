@@ -3,6 +3,11 @@ import { alignFacade } from './streets.js'
 import { arrange } from './volume.js'
 
 const symbols = {
+  house: '<path d="M2 11l10-8 10 8M5 10v11h14V10M10 21v-7h4v7"/>',
+  cross: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  market: '<path d="M4 10h16l-2 10H6zM8 10l3-6m5 6-3-6M10 14v2m4-2v2"/>',
+  port: '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M7 10h10M3 14q1 6 9 7 8-1 9-7M3 14l4 2m14-2-4 2"/>',
+  office: '<path d="M5 21V4h10v17M15 10h5v11H3m5-13h4m-4 4h4m-4 4h4"/>',
   plot: '<path d="m2 14 9-5 11 5-9 6zM12 13V4m0 1q-6-3-7-1 1 5 7 5m0-2q4-6 8-4-1 5-8 6"/>',
   envelope: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7M3 18l6-7m12 7-6-7"/>',
   speaker: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
@@ -78,6 +83,44 @@ export function territory(root, area, items, explore, locate) {
   find.ariaLabel = 'Localizar ' + describe(item) + ' em ' + address(item.address).name
 }
 
+const profiles = new Map([
+    ['Saúde', ['cross', '#216a63']],
+    ['Família', ['house', '#93462c']],
+    ['Compras', ['market', '#875823']],
+    ['Salvados', ['port', '#285273']],
+    ['Radar', ['review', '#70466c']],
+    ['Correspondências', ['envelope', '#366478']],
+  ])
+
+export function addressStyle(place) {
+  if (place.free) return ['plot', '#476339']
+  return profiles.get(place.name) ?? (place.area === 'Pessoal'
+    ? ['house', '#8c5237'] : ['office', '#28565c'])
+}
+
+function sign(label, place) {
+  const [symbol, ink] = addressStyle(place)
+  label.style.setProperty('--address-ink', ink)
+  const seal = element(label, 'span', 'address-seal')
+  seal.append(icon(symbol))
+  label.prepend(seal)
+}
+
+export function dressRoom(scene, table, place) {
+  const [, ink] = addressStyle(place)
+  table.style.setProperty('--address-ink', ink)
+  table.dataset.items = String(table.querySelectorAll('.object').length)
+  scene.dataset.bank = place.area
+  const plaque = element(scene.parentElement, 'div', 'room-plaque')
+  element(plaque, 'span', 'plaque-name', place.name)
+  plaque.ariaHidden = 'true'
+  sign(plaque, place)
+  if (place.free) {
+    const vacant = table.querySelector('.clear')
+    if (vacant) vacant.replaceChildren(icon('plot'), 'Terreno disponível')
+  }
+}
+
 export function building(root, place, items, enter, spot, painted) {
   const { x, y, size, h } = spot
   const el = button(root, '', () => enter(place), 'building' + (place.free ? ' free' : ''))
@@ -112,6 +155,7 @@ export function building(root, place, items, enter, spot, painted) {
     label.prepend(icon('plot'))
     element(el, 'span', 'plot-sign').append(icon('plot'))
   }
+  if (!place.free) sign(label, place)
   const roofOffset = 1 - (place.art?.heightScale ?? 1)
   if (roofOffset) label.style.top = roofOffset * 100 + '%'
   if (items[0] && items[0].kind !== 'open') label.prepend(signal(el, items[0]))
@@ -127,7 +171,7 @@ export function facade(root, place, items, enter, openTask) {
   const door = button(group, '', () => enter(place), 'door')
   door.dataset.place = place.id
   door.ariaLabel = 'Entrar em ' + place.name + ' · ' + count(items)
-  element(door, 'span', 'tag paper', place.name)
+  sign(element(door, 'span', 'tag paper', place.name), place)
   if (!items.length) return
   const item = items[0]
   const post = element(group, 'div', 'post')
@@ -228,7 +272,10 @@ function paper(root, item, slot, column, edit, lead) {
   if (column) obj.style.setProperty('--column', column)
   obj.dataset.task = item.id
   obj.ariaLabel = describe(item)
+  obj.title = item.title
   sprite(obj, slot)
+  const seal = element(obj, 'span', 'document-seal')
+  seal.append(icon(item.waiting ? 'waiting' : item.review ? 'review' : item.due ? 'soon' : 'envelope'))
   const tag = element(obj, 'span', 'tag paper', item.title)
   if (lead && item.kind !== 'open') tag.prepend(signal(obj, item))
   if (item.kind !== 'open') element(obj, 'span', 'due', item.reason)

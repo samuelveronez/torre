@@ -1982,3 +1982,176 @@ dialog dd,
     display: inline-flex;
   }
 }
+
+/* A mesma insígnia acompanha a fachada, a sala e a papelaria. */
+.address-seal,
+.document-seal {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: #fff3cd;
+  background: var(--address-ink);
+  border: 1px solid #f4d497;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  box-shadow: 0 1px 2px #3a271959;
+  pointer-events: none;
+}
+.address-seal .icon,
+.document-seal .icon {
+  width: 16px;
+  height: 16px;
+}
+.building .tag:has(.sign) .address-seal,
+.overview .building:not(:hover,:focus-visible) .address-seal,
+.compact .building:not(:hover,:focus-visible) .address-seal {
+  display: none;
+}
+.building .tag:has(.address-seal),
+.door .tag {
+  border-bottom: 3px solid var(--address-ink);
+}
+.door .tag {
+  max-width: min(74vw, 440px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.night .door[aria-current=true] .tag {
+  box-shadow: 0 0 24px #ffd485b0, inset 0 0 0 2px #c59142;
+}
+.room-plaque {
+  position: absolute;
+  left: 50%;
+  bottom: 45%;
+  transform: translate(-50%, 33%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 20px 6px 9px;
+  max-width: 60%;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 2px solid #dab379;
+  outline: 1px solid #644123;
+  border-radius: 22px 7px 7px 22px;
+  color: #fff4d2;
+  background: linear-gradient(#ffffff16, #22160822), var(--address-ink);
+  box-shadow: 0 4px 8px #3d241b66;
+  font: 600 18px Georgia, serif;
+  pointer-events: none;
+}
+#desk.pile-open ~ .room-plaque,
+main:has(.folder-view) .room-plaque {
+  display: none;
+}
+#desk .object .tag {
+  border-bottom: 3px solid var(--address-ink);
+}
+.document-seal {
+  position: absolute;
+  top: 21%;
+  right: 21%;
+  width: clamp(24px, 13cqw, 38px);
+  height: auto;
+  aspect-ratio: 1;
+  box-shadow: 0 2px 3px #48291366, inset 0 0 0 2px #ffdb9a6b;
+  rotate: 13deg;
+}
+#desk .binder .badge { background: var(--address-ink); }
+.room::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, #ffe6a93b, transparent 45%);
+}
+.room[data-bank="Profissional"]::before {
+  background: linear-gradient(245deg, #d9faff40, transparent 50%);
+}
+.night .room::before {
+  background: radial-gradient(ellipse at 52% 55%, #ffcf7759, transparent 48%), linear-gradient(#17244855, #29213c15);
+}
+.night #desk {
+  background-color: #d1a981;
+  background-blend-mode: multiply;
+}
+.night #desk::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 18%, #ffdd9644, transparent 66%);
+  pointer-events: none;
+}
+.map-clear .plot-sign,
+.map-clear .lot-debug { display: none; }
+@media (min-aspect-ratio: 3/2) and (min-width: 990px) and (min-height: 560px) {
+  .room-plaque { bottom: 43%; }
+}
+@media (max-aspect-ratio: 4/5) {
+  .room-plaque { bottom: 56%; font-size: 15px; }
+}
+@media (max-height: 610px) {
+  .room-plaque { display: none; }
+}
+@media (max-width: 650px) {
+  .door .tag { padding: 6px 9px; font-size: 15px; }
+  .document-seal { right: 14%; top: 17%; }
+}
+.plaque-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quay-walker {
+  position: absolute;
+  top: 68%;
+  left: 0;
+  width: 3.3%;
+  aspect-ratio: 22/28;
+  overflow: hidden;
+  pointer-events: none;
+  animation: promenade 41s linear -16s infinite;
+}
+.quay-walker.inbound {
+  top: 70.5%;
+  scale: -1 1;
+  animation-direction: reverse;
+  animation-delay: -22s;
+}
+.quay-walker canvas {
+  display: block;
+  width: 2000%;
+  height: 100%;
+  animation: footfall 1.25s steps(20) infinite;
+}
+@keyframes promenade {
+  from { translate: -105% 0; }
+  to { translate: 3050% 0; }
+}
+@keyframes footfall {
+  to { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quay-walker { display: none; }
+}
+@media (max-aspect-ratio: 4/5) {
+  #desk:is([data-items="1"], [data-items="2"]) {
+    grid-template-rows: minmax(0, 1fr);
+    align-content: center;
+    padding-block: 4dvh 11dvh;
+  }
+  #desk:is([data-items="1"], [data-items="2"]) .object {
+    grid-row: 1;
+    grid-column: auto;
+    max-height: 27dvh;
+  }
+  #desk[data-items="1"] .object {
+    grid-column: 1 / -1;
+    width: 65%;
+    justify-self: center;
+  }
+  #desk.volume:is([data-items="3"], [data-items="4"]) {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
