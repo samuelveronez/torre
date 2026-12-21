@@ -60,7 +60,7 @@ export function animate(from, to, change, finish, duration) {
   return () => cancelAnimationFrame(frame)
 }
 
-export function gestures(root, { stop, pan, zoom }) {
+export function gestures(root, { stop, pan, zoom, canPan = () => true }) {
   const fingers = new Map()
   let moved = false
   let origin
@@ -91,7 +91,7 @@ export function gestures(root, { stop, pan, zoom }) {
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.hypot(a.x - b.x, a.y - b.y) }
   }
   root.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return
+    if (e.button !== 0 || !canPan()) return
     cancel()
     stop()
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -127,7 +127,7 @@ export function gestures(root, { stop, pan, zoom }) {
   root.addEventListener(
     'click',
     (e) => {
-      if (moved && e.detail) {
+      if (canPan() && moved && e.detail) {
         e.preventDefault()
         e.stopImmediatePropagation()
       }
@@ -137,6 +137,7 @@ export function gestures(root, { stop, pan, zoom }) {
   root.addEventListener(
     'wheel',
     (e) => {
+      if (!canPan()) return
       e.preventDefault()
       cancel()
       stop()

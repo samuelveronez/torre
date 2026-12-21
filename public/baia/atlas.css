@@ -74,6 +74,9 @@ main,
 main {
   isolation: isolate;
 }
+[data-mode='room'] main {
+  touch-action: auto;
+}
 #scene {
   background-size: 100% 100%;
   cursor: grab;
@@ -1486,6 +1489,52 @@ dd {
   .pile-bar .search {
     width: 150px;
   }
+}
+.pile.by-person {
+  display: block;
+  overflow: auto;
+  padding: 12px 6px;
+  scroll-snap-type: none;
+  scrollbar-width: thin;
+  mask-image: none;
+}
+.pile.by-person::-webkit-scrollbar {
+  display: revert;
+}
+.person-group + .person-group {
+  margin-top: 14px;
+}
+.person-group h3 {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 5px 9px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.person-group h3 small {
+  font: 12px var(--sans);
+}
+.person-sheets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 142px), 1fr));
+  gap: 8px;
+}
+.person-sheets .sheet-card {
+  width: 100%;
+  height: auto;
+  min-height: 126px;
+  margin: 0;
+  rotate: none;
+}
+.person-sheets .sheet-card:is(:hover, :focus-visible) {
+  translate: none;
+}
+.person-sheets .sheet-person {
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .pile-hint {
   align-self: center;

@@ -5,7 +5,7 @@ import { button, element, icon, count, building, territory, facade, desk } from 
 import { editor, directory, volumes } from './panels.js'
 import { folderView } from './folders.js'
 import { volumeSizes, volumeAddress, withVolume, applyEdits, isDemo } from './volume.js'
-import { buildReal, catchall, correspondenceTargets, resolveSettings } from './real.js'
+import { buildReal, catchall, correspondenceTargets, resolveSettings, waitingFolder } from './real.js'
 import { settingsPanel, loadPrefs, savePrefs, clearPrefs } from './settings.js'
 import { loadPositions, savePositions } from './positions.js'
 import { doorX, streetFor, streetView } from './streets.js'
@@ -682,7 +682,7 @@ function showFolder() {
   if (!items.length) openFolder = null
   table.classList.toggle('pile-open', !!openFolder)
   if (!openFolder) return
-  const actions = { close: closeFolder, open: openDocument }
+  const actions = { close: closeFolder, open: openDocument, groupByPerson: !!sim && openFolder === waitingFolder }
   folderView(table, openFolder, items, folderState, actions)
 }
 
@@ -764,7 +764,7 @@ function preload(p) {
   }
 }
 
-gesture = gestures($('main'), { stop, pan, zoom })
+gesture = gestures(viewport, { stop, pan, zoom, canPan: () => mode !== 'room' })
 scene.addEventListener('focusin', (event) => {
   const el = event.target.closest('[data-place],.facade')
   if (!el || restoring || flight || !event.target.matches(':focus-visible')) return

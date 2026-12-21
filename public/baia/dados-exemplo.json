@@ -11,6 +11,10 @@
     ["Separar documentos da consulta", "p", "t", null, null, "n", ["Saúde"], [], null],
     ["Revisar lista do mercado", "p", "t", null, null, "n", ["Compras"], [], null],
     ["Escolher data do almoço", "p", "t", null, null, "n", ["Família"], [], null],
-    ["Revisar inventário fictício", "w", "t", null, null, "m", ["Salvados"], [], null]
+    ["Revisar inventário fictício", "w", "t", null, null, "m", ["Salvados"], [], null],
+    ["Confirmar horário da vistoria", "w", "w", null, null, "m", ["Salvados"], [["Lia", "w"]], null],
+    ["Receber a lista revisada", "w", "w", null, null, "n", ["Salvados"], [["Lia", "w"]], null],
+    ["Pedir retorno sobre as fotos", "w", "w", null, null, "n", ["Salvados"], [["Rui", "w"]], null],
+    ["Aguardar autorização para retirada", "w", "w", null, null, "n", ["Salvados"], [], null]
   ]
 }

@@ -121,14 +121,30 @@ export function arrange(items) {
   return { free, folders }
 }
 
+// A ordem das tarefas dentro de cada grupo vem da lista já ordenada por urgência.
+export function waitingGroups(items) {
+  const groups = new Map()
+  for (const item of items) {
+    const person = item.person?.trim() || null
+    if (!groups.has(person)) groups.set(person, [])
+    groups.get(person).push(item)
+  }
+  const named = [...groups]
+    .filter(([person]) => person !== null)
+    .map(([name, list]) => ({ name, items: list }))
+    .sort(byName)
+  if (groups.has(null)) named.push({ name: 'Sem responsável', items: groups.get(null) })
+  return named
+}
+
 export const normalize = (text) =>
   String(text ?? '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-export const matches = (item, query) => {
+export const matches = (item, query, context = '') => {
   const words = normalize(query).split(/\s+/).filter(Boolean)
-  const text = normalize(item.title + ' ' + (item.folder || '') + ' ' + item.reason)
+  const text = normalize([item.title, item.folder, item.reason, context].join(' '))
   return words.every((word) => text.includes(word))
 }
 

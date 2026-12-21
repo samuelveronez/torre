@@ -64,6 +64,7 @@ export const describeSprite = (n) => nameOf[n]
 const priorities = { n: 'Normal', l: 'Baixa', m: 'Média', h: 'Alta' }
 const temperatures = { critico: 'Crítico', atencao: 'Atenção', observar: 'Observar' }
 export const capacity = 4
+export const waitingFolder = 'Aguardando'
 
 const slug = (text) =>
   text
@@ -85,10 +86,10 @@ export function correspondenceTargets(sim, id) {
 }
 
 function folderOf(address, row) {
+  if (row.status === 'w') return waitingFolder
   if (address.theme === 'Radar') return temperatures[row.radar?.[0]] || 'Revisar'
   if (address.id === catchall.p.id && isCorrespondence(row)) return 'Sem tema'
   if (address.id === catchall.w.id) return row.theme || 'Sem tema'
-  if (row.status === 'w') return 'Aguardando'
   if (row.radar) return 'Radar'
   return row.due ? 'Com prazo' : 'Sem prazo'
 }
@@ -196,7 +197,9 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
   for (const [id, list] of places) {
     const grouped = list.length > capacity
     list.forEach((row, n) => {
-      const waiting = row.people.find((p) => p[1] === 'w')
+      const waiting = row.status === 'w'
+      const assigned = row.people.find(([name, role]) => role === 'w' && name?.trim())
+      const folder = grouped || waiting ? folderOf(lotOf.get(id), row) : null
       const radarDate = Array.isArray(row.radar) ? row.radar[1] : null
       tasks.push({
         id: 'demo-r' + row.index,
@@ -206,12 +209,12 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
         done: false,
         due: row.due || null,
         priority: priorities[row.priority],
-        person: waiting ? waiting[0] : null,
-        waiting: row.status === 'w',
+        person: assigned ? assigned[0].trim() : null,
+        waiting,
         review: !!radarDate && radarDate <= day,
         n,
-        ...(grouped
-          ? { folder: folderOf(lotOf.get(id), row) }
+        ...(folder
+          ? { folder }
           : { slot: n, layout: list.map((_, i) => i) }),
       })
     })

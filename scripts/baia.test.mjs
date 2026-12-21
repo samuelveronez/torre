@@ -1,5 +1,5 @@
 import { lanes, stroll } from '../public/baia/routes.js'
-import { volumeSizes, volumeTasks, withVolume, arrange, matches } from '../public/baia/volume.js'
+import { volumeSizes, volumeTasks, withVolume, arrange, matches, waitingGroups } from '../public/baia/volume.js'
 import { buildReal, capacity, correspondenceTargets, resolveSettings } from '../public/baia/real.js'
 import { cityMargins, vacantPlots, EAST_TILE, plan, reserveFor, reserved, worldWidth, fromBase, toBase, BRIDGE, WEST_TILE } from '../public/baia/layout.js'
 import { loadPositions, positionsKey, savePositions } from '../public/baia/positions.js'
@@ -373,8 +373,8 @@ test('Real: com vários temas com lote vale o mais específico, o de menos taref
   assert.equal(sim.tasks.find((t) => t.title === 'X').address, 'tema-vulcano')
 })
 
-test('Real: até 4 itens ficam soltos em posições fixas; acima disso viram pastas estáveis', () => {
-  const few = buildReal({ tarefas: sample15.tarefas.slice(0, 4).map((r) => [...r.slice(0, 6), ['GSA'], ...r.slice(7)]) }, day)
+test('Real: até 4 itens comuns ficam soltos; acima disso viram pastas estáveis', () => {
+  const few = buildReal({ tarefas: sample15.tarefas.slice(0, 4).map((r) => [r[0], r[1], 't', ...r.slice(3, 6), ['GSA'], ...r.slice(7)]) }, day)
   assert.ok(few.tasks.every((t) => !t.folder && t.layout.length === 4))
   const many = buildReal(
     { tarefas: Array.from({ length: capacity + 3 }, (_, i) => row('T' + i, 'w', i < 2 ? 'w' : 't', i < 4 ? '2026-12-30' : null, 'n', ['GSA'])) },
@@ -384,6 +384,41 @@ test('Real: até 4 itens ficam soltos em posições fixas; acima disso viram pas
   assert.deepEqual(folders, ['Aguardando', 'Com prazo', 'Sem prazo'])
   assert.ok(many.tasks.every((t) => t.address === 'tema-gsa'))
 })
+
+test('Simulação: espera tem pasta mesmo numa mesa pequena e agrupa por responsável sem duplicar', () => {
+  const data = { tarefas: [
+    row('Ação vencida', 'w', 'w', '2026-12-12', 'h', ['Salvados'], [['  Lia  ', 'w']]),
+    row('Ação com outro papel', 'w', 'w', null, 'n', ['Salvados'], [['Pessoa envolvida', 'a']]),
+    row('Ação de Rui', 'w', 'w', null, 'n', ['Salvados'], [['Rui', 'w']]),
+    row('Ação aberta', 'w', 't', null, 'n', ['Salvados'], [['Lia', 'w']]),
+    row('Ação sem lote próprio', 'w', 'w', null, 'n'),
+    row('Ação sem tema de Pessoal', 'p', 'w', null, 'n'),
+    row('Outra ação de Lia', 'w', 'w', null, 'n', ['Outros']),
+  ] }
+  const sim = buildReal(data, day)
+  const saved = addresses
+  useAddresses(sim.addresses)
+  try {
+    const all = summarize(sim.tasks, day)
+    const { free, folders } = arrange(all('tema-salvados'))
+    assert.deepEqual(free.map((task) => task.title), ['Ação aberta'])
+    assert.deepEqual(folders.map((folder) => folder.name), ['Aguardando'])
+    const groups = waitingGroups(folders[0].items)
+    assert.deepEqual(groups.map((group) => group.name), ['Lia', 'Rui', 'Sem responsável'])
+    assert.deepEqual(groups.map((group) => group.items.length), [1, 1, 1])
+    assert.equal(groups[0].items[0].kind, 'late')
+    assert.equal(all('outros')[0].folder, 'Aguardando')
+    assert.equal(all('correspondencias')[0].folder, 'Aguardando')
+    assert.equal(all('all').length, data.tarefas.length)
+    const lia = groups[0].items[0]
+    assert.equal(matches(lia, 'lia vencida', groups[0].name), true)
+    assert.equal(matches(groups[2].items[0], 'sem responsavel', groups[2].name), true)
+    assert.deepEqual(waitingGroups([lia, { ...lia, id: 'outra' }])[0].items.map((item) => item.id), [lia.id, 'outra'])
+  } finally {
+    useAddresses(saved)
+  }
+})
+
 
 const entries = (p, w) => [
   ...Array.from({ length: p }, (_, i) => ({ id: 'p' + i, area: 'Pessoal' })),

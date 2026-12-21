@@ -1,5 +1,5 @@
 import { button, element, signal, count, describe } from './views.js'
-import { matches } from './volume.js'
+import { matches, waitingGroups } from './volume.js'
 
 // Pasta aberta: as folhas se espalham direto na mesa e os demais objetos se afastam.
 export function folderView(root, name, items, view, actions) {
@@ -20,25 +20,42 @@ export function folderView(root, name, items, view, actions) {
   const close = button(bar, '', actions.close, 'close', 'close')
   close.ariaLabel = 'Fechar pasta'
   const list = element(panel, 'div', 'pile')
+  if (actions.groupByPerson) list.classList.add('by-person')
   const hint = button(panel, 'Fechar pasta', actions.close, 'pile-hint')
   element(hint, 'kbd', '', 'Esc')
 
-  // Cada pendência é uma folha; a mais urgente fica à esquerda.
+  function addSheet(root, item, index, total, person) {
+    const sheet = button(root, '', () => actions.open(item), 'sheet-card ' + item.kind)
+    sheet.dataset.task = item.id
+    sheet.style.setProperty('--tilt', ((index * 7) % 5) - 2 + 'deg')
+    sheet.style.setProperty('--stack', index + 1)
+    sheet.style.setProperty('--delay', Math.min(index, 14) * 22 + 'ms')
+    if (item.kind !== 'open') signal(sheet, item)
+    element(sheet, 'strong', '', item.title)
+    if (person) element(sheet, 'span', 'sheet-person', person)
+    element(sheet, 'small', '', item.reason)
+    sheet.ariaLabel = [describe(item), person, (index + 1) + ' de ' + total].filter(Boolean).join(' · ')
+  }
+
   function show() {
     list.replaceChildren()
-    const found = items.filter((item) => matches(item, view.query))
-    found.forEach((item, index) => {
-      const sheet = button(list, '', () => actions.open(item), 'sheet-card ' + item.kind)
-      sheet.dataset.task = item.id
-      sheet.style.setProperty('--tilt', ((index * 7) % 5) - 2 + 'deg')
-      sheet.style.setProperty('--stack', index + 1)
-      sheet.style.setProperty('--delay', Math.min(index, 14) * 22 + 'ms')
-      if (item.kind !== 'open') signal(sheet, item)
-      element(sheet, 'strong', '', item.title)
-      element(sheet, 'small', '', item.reason)
-      sheet.ariaLabel = describe(item) + ' · ' + (index + 1) + ' de ' + found.length
-    })
-    status.textContent = found.length ? found.length + ' na pilha' : 'Nenhum documento encontrado'
+    const groups = actions.groupByPerson ? waitingGroups(items) : [{ items }]
+    let total = 0
+    for (const group of groups) {
+      const found = group.items.filter((item) => matches(item, view.query, group.name))
+      if (!found.length) continue
+      let root = list
+      if (group.name) {
+        const section = element(list, 'section', 'person-group')
+        section.setAttribute('aria-label', group.name)
+        const heading = element(section, 'h3', 'paper', group.name)
+        element(heading, 'small', '', count(found))
+        root = element(section, 'div', 'person-sheets')
+      }
+      found.forEach((item, index) => addSheet(root, item, index, found.length, group.name))
+      total += found.length
+    }
+    status.textContent = total ? total + (total === 1 ? ' pendência' : ' pendências') : 'Nenhum documento encontrado'
   }
   list.onkeydown = (e) => {
     const cards = [...list.querySelectorAll('.sheet-card')]
