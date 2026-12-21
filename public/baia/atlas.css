@@ -2198,3 +2198,119 @@ main:has(.folder-view) .room-plaque {
 @media (max-width: 410px) {
   .tower-pair { grid-template-columns: 1fr; }
 }
+
+.bay-shortcuts {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 14px;
+}
+body:has(#notice:not(:empty)) .bay-shortcuts {
+  visibility: hidden;
+}
+dialog.bay-planner {
+  width: min(450px, 94vw);
+  overscroll-behavior: contain;
+}
+.planner-heading {
+  font-size: 18px;
+  margin: 22px 0 6px;
+  color: var(--sea);
+}
+.planner-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 6px;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 0;
+  text-align: left;
+  font: 15px/1.4 var(--sans);
+}
+dialog .planner-row {
+  white-space: normal;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.planner-row > span:not(.contact-avatar) {
+  flex: 1;
+  min-width: 0;
+}
+.planner-row small, .planner-note {
+  display: block;
+  margin-top: 5px;
+  color: #625843;
+  line-height: 1.45;
+}
+.contact-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  color: #fff9ea;
+  font: bold 16px Georgia, serif;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #ffffff36;
+}
+.contact-avatar svg {
+  width: 100%;
+  height: 100%;
+}
+h2 .contact-avatar {
+  margin-right: 10px;
+  vertical-align: middle;
+}
+.planner-tabs, .planner-end, .route-options, .planner-back {
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.planner-tabs button, .route-options button, .planner-end button {
+  padding-inline: 9px;
+}
+.day-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.day-stats button {
+  justify-content: flex-start;
+  background: #eee7d8;
+  font: 14px var(--sans);
+}
+.day-stats strong {
+  font: bold 24px Georgia, serif;
+}
+.day-stats button[aria-pressed=true], .planner-tabs button[aria-pressed=true] {
+  background: var(--sea);
+  color: white;
+}
+.day-start {
+  width: 100%;
+  margin-top: 16px;
+}
+.next-event {
+  border-left: 3px solid var(--sea);
+  padding-left: 12px;
+  background: #1457590d;
+}
+.route-target {
+  outline: 3px solid #ffce59;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .bay-shortcuts {
+    bottom: 54px;
+  }
+  dialog.bay-planner {
+    margin: auto auto max(8px, env(safe-area-inset-bottom));
+    padding: 19px;
+  }
+  .day-stats button {
+    padding-inline: 9px;
+  }
+}

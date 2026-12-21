@@ -10,12 +10,13 @@ export type BayChange = {
   labelsOnly: boolean
 }
 export type BayRequest = {
-  action: 'edit' | 'complete' | 'reopen' | 'move' | 'undo'
+  action: 'edit' | 'complete' | 'reopen' | 'move' | 'undo' | 'received' | 'follow'
   index: number
   title?: string
   due?: string
   priority?: Task['priority']
   destination?: string
+  followUp?: string
 }
 
 export function baySnapshot(tasks: Task[], labels: Label[], reviews: BayReview[]) {
@@ -49,7 +50,21 @@ export function planBayChange(task: Task, labels: Label[], request: BayRequest):
     throw new Error('As etiquetas ainda não foram carregadas. Atualize a Torre antes de salvar.')
   }
   const after = { ...task }
-  if (action === 'move') {
+  if (action === 'follow' || action === 'received') {
+    if (task.situation !== 'waiting') throw new Error('A tarefa já saiu de Aguardando.')
+    if (action === 'received') {
+      after.situation = 'todo'
+      after.waitingFor = ''
+      after.followUp = ''
+      after.at = undefined
+      after.reservationKind = 'execution'
+    } else {
+      const date = request.followUp ?? ''
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date))
+        || new Date(date).toISOString().slice(0, 10) !== date) throw new Error('Escolha uma data válida.')
+      after.followUp = date
+    }
+  } else if (action === 'move') {
     const candidates = labels.filter(l => !l.archived && labelMatchesArea(l, task.area)
       && l.id !== radarLabelId(labels) && l.name === destination)
     const active = labels.filter(l => !l.archived && task.labelIds?.includes(l.id))
@@ -84,7 +99,10 @@ export function sameLabels(a: string[] = [], b: string[] = []) {
 }
 
 export function matchesChange(task: Task, expected: Task) {
-  return task.id === expected.id && task.done === expected.done && task.title === expected.title
+  return (task.followUp || '') === (expected.followUp || '')
+    && (task.waitingFor || '') === (expected.waitingFor || '')
+    && (task.done || (task.situation ?? 'todo') === (expected.situation ?? 'todo'))
+    && task.id === expected.id && task.done === expected.done && task.title === expected.title
     && task.due === expected.due && task.priority === expected.priority && sameLabels(task.labelIds, expected.labelIds)
     && (task.at ? Date.parse(task.at) : null) === (expected.at ? Date.parse(expected.at) : null)
 }

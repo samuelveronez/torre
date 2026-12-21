@@ -225,6 +225,7 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
       tasks.push({
         id: 'demo-r' + row.index,
         sourceIndex: row.index,
+        followUp: row.followUp || null,
         themes: row.themes,
         primaryAddress: id,
         address: id,

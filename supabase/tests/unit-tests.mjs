@@ -2,6 +2,42 @@ import assert from 'node:assert/strict';
 const tests=[];
 const {baySnapshot,planBayChange,reverseBayChange}=await import('../../src/bayActions.ts');
 const bayTask={id:'t',title:'Pedido',area:'Pessoal',done:false,priority:'none',due:'',labelIds:[],description:'Preservar'};
+const {contactsFor,dailyPlan,freeMinutes}=await import('../../src/bayPlanner.ts');
+tests.push({name:'Baía vincula contatos antigos e preserva homônimos com identificador',run(){
+ const list=contactsFor([
+  {...bayTask,situation:'waiting',waitingFor:' lia '},
+  {...bayTask,people:[{personId:'b',name:'Ana',role:'involved'}]},
+ ],[{id:'a',name:'Lia'},{id:'b',name:'Ana'},{id:'c',name:'Ana'}],[{person_id:'a',conversation_date:'2026-12-15'}]);
+ assert.deepEqual(list.find(p=>p.id==='a').waiting,[0]);
+ assert.deepEqual(list.find(p=>p.id==='a').dates,['2026-12-15']);
+ assert.deepEqual(list.find(p=>p.id==='b').items,[1]);
+ assert.deepEqual(list.find(p=>p.id==='c').items,[]);
+}});
+tests.push({name:'Baía valida cobrança e restaura o lembrete ao desfazer retorno',run(){
+ const task={...bayTask,situation:'waiting',waitingFor:'Lia',followUp:'2026-12-21',at:'2026-12-21T12:00:00Z',reservationKind:'reminder'};
+ assert.throws(()=>planBayChange(task,[],{action:'follow',followUp:'2026-02-30'}));
+ const follow=planBayChange(task,[],{action:'follow',followUp:'2026-12-23'});
+ assert.equal(follow.after.at,task.at);
+ const change=planBayChange(follow.after,[],{action:'received'});
+ assert.equal(change.after.situation,'todo');
+ assert.equal(change.after.at,undefined);
+ assert.deepEqual(reverseBayChange(change.after,change).after,follow.after);
+ assert.throws(()=>planBayChange(change.after,[],{action:'received'}));
+}});
+tests.push({name:'Baía desconta horários sobrepostos uma vez e protege agendas privadas',run(){
+ assert.equal(freeMinutes(480,720,[{start:500,end:600},{start:550,end:650}]),90);
+ const now=new Date(2026,11,21,8);
+ const hours=[];
+ hours[now.getDay()]={enabled:true,start:8,end:17,lunch:{enabled:true,start:12,end:13}};
+ const event={calendar_id:'x',title:'Privado',start_at:'2026-12-21T11:00:00',end_at:'2026-12-21T13:00:00',blocks_time:true};
+ const context={hours,events:[event,{...event,response_status:'declined'}],calendars:[{id:'x',selected:true,blocks_time:true,mode:'busy'}]};
+ const plan=dailyPlan([{...bayTask,due:'2026-12-20'},{...bayTask,id:'r'},{...bayTask,id:'d',done:true,completedAt:now.toISOString()}],
+  [{task_id:'r',temperature:'critico'}],context,now,()=>1);
+ assert.deepEqual(plan.queue,[0,1]);
+ assert.deepEqual(plan.completed,['Pedido']);
+ assert.equal(plan.agenda.available,420);
+ assert.deepEqual(plan.agenda.entries.map(e=>e.title),['Ocupado']);
+}});
 const bayLabels=[
  {id:'a',name:'Saúde',area:'personal'},{id:'b',name:'Trabalho',area:'professional'},
  {id:'c',name:'Radar'},{id:'d',name:'Antiga',archived:true},{id:'e',name:'Casa'},

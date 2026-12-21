@@ -29,10 +29,10 @@ export function ModalShell({title,description,onClose,children,footer,formId,onS
  </Dialog>;
 }
 
-type NewTaskProps={labels:Label[];people:{id:string;name:string}[];ensurePerson:(name:string)=>Promise<{id:string;name:string}>;defaultArea:Area;defaultLabelIds:string[];message:string;onClose:()=>void;onCreate:(task:Task)=>Promise<boolean>};
+type NewTaskProps={defaultPerson?:string;labels:Label[];people:{id:string;name:string}[];ensurePerson:(name:string)=>Promise<{id:string;name:string}>;defaultArea:Area;defaultLabelIds:string[];message:string;onClose:()=>void;onCreate:(task:Task)=>Promise<boolean>};
 
-export function NewTaskDialog({labels,people,ensurePerson,defaultArea,defaultLabelIds,message,onClose,onCreate}:NewTaskProps){
- const [personName,setPersonName]=useState('');
+export function NewTaskDialog({defaultPerson,labels,people,ensurePerson,defaultArea,defaultLabelIds,message,onClose,onCreate}:NewTaskProps){
+ const [personName,setPersonName]=useState(defaultPerson??'');
  const [area,setArea]=useState<Area>(defaultArea);
  const [labelIds,setLabelIds]=useState<string[]>(defaultLabelIds);
  const [situation,setSituation]=useState<'todo'|'waiting'>('todo');

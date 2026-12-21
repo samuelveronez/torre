@@ -1,3 +1,4 @@
+import { navigate } from './planner.js'
 import { panel } from './panels.js'
 import { address } from './model.js'
 import { matches } from './volume.js'
@@ -72,9 +73,43 @@ export function towerEditor(item, data, save, open) {
       title: title.value.trim(), due: date.value, priority: priority.value,
     })
   }
+  const separate = []
   if (item.waiting) {
-    element(form, 'small', '', 'A tarefa continua em Aguardando ao salvar as edições.')
+    const follow = element(element(form, 'label', '', 'Próxima cobrança'), 'input')
+    follow.type = 'date'
+    follow.value = item.followUp || ''
+    const bar = element(form, 'div', 'actions')
+    const reschedule = button(bar, 'Reagendar cobrança', () => {
+      save({ index, action: 'follow', followUp: follow.value })
+    }, 'secondary')
+    const received = button(bar, 'Recebi o retorno', () => {
+      panel('Registrar retorno?', item.title)
+      element(dialog, 'p', '', 'A tarefa volta para A fazer. A cobrança e o horário reservado, se houver, serão removidos.')
+      button(dialog, 'Confirmar retorno', () => save({ index, action: 'received' }), 'primary')
+      button(dialog, 'Cancelar', () => towerEditor(item, data, save, open))
+    }, 'secondary')
+    separate.push(received)
+    element(form, 'small', '', 'Altere a cobrança separadamente das edições da tarefa.')
+    const refresh = () => {
+      const changed = follow.value !== (item.followUp || '')
+      follow.disabled = dirty()
+      title.readOnly = date.disabled = priority.disabled = changed
+      reschedule.disabled = !changed || !follow.value || dirty()
+      finish.disabled = submit.disabled = changed
+      received.disabled = changed || dirty()
+    }
+    form.addEventListener('input', refresh)
+    form.addEventListener('change', refresh)
+    refresh()
+  } else {
+    separate.push(button(form, 'Reservar horário', () => navigate('reserve', index), 'secondary', 'soon'))
   }
+  function dirty() {
+    return title.value !== item.title || date.value !== (item.due || '') || priority.value[0] !== item.priorityCode
+  }
+  form.addEventListener('input', () => {
+    for (const control of separate) control.disabled = dirty() || submit.disabled
+  })
   const side = place.area === 'Pessoal' ? 'personal' : 'professional'
   const options = data.destinations.filter(label =>
     (label.area === 'both' || label.area === side) && !item.themes.includes(label.name))
@@ -89,7 +124,7 @@ export function towerEditor(item, data, save, open) {
     const refresh = () => {
       const dirty = title.value !== item.title || date.value !== (item.due || '') || priority.value[0] !== item.priorityCode
       note.textContent = dirty ? 'Salve as edições antes de mover.' : help
-      move.disabled = dirty || !destination.value
+      move.disabled = submit.disabled || dirty || !destination.value
     }
     form.oninput = refresh
     form.onchange = refresh

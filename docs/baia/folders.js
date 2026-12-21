@@ -1,6 +1,28 @@
 import { button, element, signal, count, describe } from './views.js'
 import { matches, waitingGroups } from './volume.js'
 
+export function portrait(heading, name) {
+  const initials = name === 'Sem responsável' ? '?' : name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
+  const avatar = element(heading, 'span', 'person-initials', initials)
+  avatar.ariaHidden = 'true'
+  if (initials !== '?') {
+    // Retratos simbólicos. Nenhum nome é inserido na marcação SVG.
+    const variant = Array.from(name).reduce((sum, letter) => sum + letter.codePointAt(0), 0)
+    const hair = [
+      'M8 15Q4 3 16 3T24 15L21 9Q16 13 10 9Z',
+      'M7 21Q3 4 16 3Q29 4 25 21L22 13L16 7L10 13L10 21Z',
+      'M8 14Q2 11 7 8Q5 3 11 4Q15 0 19 4Q26 2 25 8Q30 11 24 15L21 9Q15 12 10 9Z',
+    ]
+    avatar.style.backgroundColor = ['#225f62', '#775179', '#965837', '#436845'][variant % 4]
+    avatar.innerHTML = '<svg viewBox="0 0 32 32" fill="#f5dfb3"><path d="M2 34Q4 22 16 22T30 34"/>' +
+      '<ellipse cx="16" cy="14" rx="7.5" ry="8.5"/><path fill="#473427" d="' + hair[variant % 3] + '"/>' +
+      '<path fill="none" stroke="#493628" stroke-linecap="round" d="M13 14v1m6-1v1m-5 3q2 2 4 0"/>' +
+      '<path fill="none" stroke="#ae7646" d="M10 23l6 6 6-6"/></svg>'
+  }
+  heading.prepend(avatar)
+  return avatar
+}
+
 // Pasta aberta: as folhas se espalham direto na mesa e os demais objetos se afastam.
 export function folderView(root, name, items, view, actions) {
   const panel = element(root, 'section', 'folder-view')
@@ -51,24 +73,7 @@ export function folderView(root, name, items, view, actions) {
         const section = element(list, 'section', 'person-group')
         section.setAttribute('aria-label', group.name)
         const heading = element(section, 'h3', 'paper', group.name)
-        const initials = group.name === 'Sem responsável' ? '?' : group.name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
-        const avatar = element(heading, 'span', 'person-initials', initials)
-        avatar.ariaHidden = 'true'
-        if (initials !== '?') {
-          // Retratos simbólicos. Nenhum nome é inserido na marcação SVG.
-          const variant = Array.from(group.name).reduce((sum, letter) => sum + letter.codePointAt(0), 0)
-          const hair = [
-            'M8 15Q4 3 16 3T24 15L21 9Q16 13 10 9Z',
-            'M7 21Q3 4 16 3Q29 4 25 21L22 13L16 7L10 13L10 21Z',
-            'M8 14Q2 11 7 8Q5 3 11 4Q15 0 19 4Q26 2 25 8Q30 11 24 15L21 9Q15 12 10 9Z',
-          ]
-          avatar.style.backgroundColor = ['#225f62', '#775179', '#965837', '#436845'][variant % 4]
-          avatar.innerHTML = '<svg viewBox="0 0 32 32" fill="#f5dfb3"><path d="M2 34Q4 22 16 22T30 34"/>' +
-            '<ellipse cx="16" cy="14" rx="7.5" ry="8.5"/><path fill="#473427" d="' + hair[variant % 3] + '"/>' +
-            '<path fill="none" stroke="#493628" stroke-linecap="round" d="M13 14v1m6-1v1m-5 3q2 2 4 0"/>' +
-            '<path fill="none" stroke="#ae7646" d="M10 23l6 6 6-6"/></svg>'
-        }
-        heading.prepend(avatar)
+        portrait(heading, group.name)
         element(heading, 'small', '', count(found))
         root = element(section, 'div', 'person-sheets')
       }

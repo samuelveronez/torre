@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { contactsFor, dailyPlan, type BayContext, type BayLink, type ConversationDate } from '@/bayPlanner'
 import { supabase } from '@/supabase'
 import type { Task } from '@/task'
 import type { Label } from '@/features'
@@ -11,15 +12,19 @@ type Props = {
   tasks: Task[]
   labels: Label[]
   onSave: (change: BayChange) => Promise<{ saved: boolean; tasks: Task[] }>
+  context: BayContext
+  onNavigate: (link: BayLink) => void
   onClose: () => void
   onOpen: (id: string) => void
 }
 
-export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen }: Props) {
+export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen, context, onNavigate }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const [status, setStatus] = useState('Carregando a Baía…')
   const [attempt, setAttempt] = useState(0)
+  const planner = useRef({ context, onNavigate })
+  planner.current = { context, onNavigate }
   const source = useRef({ tasks, onSave })
   source.current = { tasks, onSave }
   const latest = useRef(onOpen)
@@ -54,6 +59,16 @@ export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen }: Props
       let current = source.current.tasks
       let snapshot = baySnapshot(current, labels, result.data ?? [])
       let undo: BayChange | undefined
+      let undoReturn = false
+      const received = new Set<string>()
+      const tokens = new Map<string, number>()
+      function token(id: string) {
+        if (!tokens.has(id)) tokens.set(id, tokens.size)
+        return tokens.get(id)!
+      }
+      let directory: ReturnType<typeof contactsFor> = []
+      let dates: ConversationDate[] | undefined
+      let unavailable = false
       let saving = false
       const url = new URL('./baia/index.html?dados=torre', document.baseURI)
       node.addEventListener('bay-ready', () => {
@@ -68,6 +83,47 @@ export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen }: Props
       node.addEventListener('bay-open', event => {
         const index = (event as CustomEvent).detail
         if (!saving && Number.isInteger(index) && snapshot.ids[index]) latest.current(snapshot.ids[index])
+      }, { signal })
+      node.addEventListener('bay-planner', event => {
+        const request = (event as CustomEvent).detail
+        const active = current.filter(task => !task.done)
+        if (request.view === 'people') {
+          directory = contactsFor(active, planner.current.context.people, dates ?? [])
+          request.result = {
+            contacts: directory.map(({ id, ...person }) => ({ ...person, registered: !!id })),
+            loading: !dates && !unavailable, unavailable,
+          }
+        } else {
+          const reviews = active.filter(task => isRadarTheme(task, radar)).map(task =>
+            result.data?.find(row => row.task_id === task.id) ??
+            { task_id: task.id, temperature: 'observar', next_review_date: null })
+          request.result = {
+            ...dailyPlan(current, reviews, planner.current.context, new Date(), token),
+            received: received.size,
+          }
+        }
+      }, { signal })
+      node.addEventListener('bay-navigate', event => {
+        if (saving) return
+        const { action, index } = (event as CustomEvent).detail
+        if (action === 'week') return planner.current.onNavigate({ action })
+        if (!Number.isInteger(index)) return
+        if (action === 'reserve') {
+          const task = current.find(t => t.id === snapshot.ids[index])
+          if (task && !task.done && task.situation !== 'waiting' && !isRadarTheme(task, radar)) {
+            planner.current.onNavigate({ action, id: task.id })
+          }
+          return
+        }
+        const person = directory[index]
+        if (!person) return
+        if (action === 'new') {
+          const linked = person.items.map(i => current.find(t => t.id === snapshot.ids[i]))
+          const area = linked.length && linked.every(t => t?.area === 'Profissional') ? 'Profissional' : 'Pessoal'
+          planner.current.onNavigate({ action, name: person.name, area })
+        } else if (person.id && (action === 'history' || action === 'conversation')) {
+          planner.current.onNavigate({ action, id: person.id })
+        }
       }, { signal })
       node.addEventListener('bay-save', async event => {
         if (saving || node.contentWindow?.location.href !== url.href) return
@@ -95,6 +151,9 @@ export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen }: Props
           if (!response.saved || !updated || !matchesChange(updated, change.after)) {
             throw new Error('Não foi possível confirmar a alteração. Confira a tarefa na Torre.')
           }
+          if (request.action === 'received') received.add(task.id)
+          if (request.action === 'undo' && undoReturn) received.delete(task.id)
+          undoReturn = request.action === 'received'
           if (request.action !== 'undo') undo = change
         } catch (cause) {
           error = cause instanceof Error ? cause.message : 'Não foi possível salvar.'
@@ -106,6 +165,15 @@ export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen }: Props
         }
       }, { signal })
       node.src = url.href
+      try {
+        const history = await supabase.from('torre_conversations').select('person_id,conversation_date')
+          .eq('user_id', userId).eq('state', 'saved').order('conversation_date', { ascending: false }).abortSignal(signal)
+        if (history.error) unavailable = true
+        else dates = history.data ?? []
+      } catch {
+        unavailable = true
+      }
+      if (!signal.aborted) node.dispatchEvent(new Event('bay-dates'))
     }
     load().catch(() => {
       clearTimeout(timer)

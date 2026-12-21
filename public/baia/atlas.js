@@ -3,6 +3,7 @@ import { clamp, reduce, geometry as interiorGeometry, coverFrame, animate, gestu
 import { lotAnchor, lotSpot, placeLots, shapeLot, traceLot } from './map-lots.js'
 import { dressRoom, button, element, icon, count, building, territory, facade, desk } from './views.js'
 import { createSound } from './sound.js'
+import { createPlanner } from './planner.js'
 import { towerEditor, towerHistory, checkSnapshot } from './tower.js'
 import { panel, editor, directory, volumes } from './panels.js'
 import { folderView } from './folders.js'
@@ -230,7 +231,9 @@ function draw() {
   $('#zoomIn').disabled = map.zoom >= maxZoom()
 }
 
+let routeArrival
 function stop() {
+  clearTimeout(routeArrival)
   gesture?.cancel()
   flight?.()
   flight = null
@@ -375,7 +378,7 @@ function switchScene(next, origin) {
   }
 }
 
-function approach(p) {
+function approach(p, onStreet) {
   if (mode !== 'map') return
   const saved = { ...map }
   selected = p.id
@@ -389,10 +392,11 @@ function approach(p) {
       place = p
       street = streetView(p)
       switchScene('street', target(p.id))
+      onStreet?.()
     },
     680,
   )
-  scene.classList.add('approaching')
+  if (mode === 'map') scene.classList.add('approaching')
 }
 
 function enter(p, origin = target(p.id)) {
@@ -474,11 +478,34 @@ function editTask(item) {
     towerEditor(item, rawData, saveInTower, () => {
       window.frameElement?.dispatchEvent(new CustomEvent('bay-open', { detail: item.sourceIndex }))
     })
+    planner.routeOptions(item)
     return
   }
   const destinations = sim && !item.done ? correspondenceTargets(sim, item.id) : []
   editor(item, commit, destinations, moveCorrespondence)
 }
+
+const planner = integrated ? createPlanner({
+  items: () => groups('all'),
+  open: item => openTask(address(item.address), item),
+  locate,
+  visit(item) {
+    notice.replaceChildren()
+    if (mode !== 'map') switchScene('map', '#list')
+    const destination = address(item.address)
+    approach(destination, () => {
+      routeArrival = setTimeout(() => {
+        if (mode !== 'street' || place !== destination || dialog.open) return
+        enter(destination)
+        if (item.folder && table.querySelector('[data-folder]')) chooseFolder(item.folder)
+        const sheet = $(object(item.id))
+        sheet?.classList.add('route-target')
+        dialog.addEventListener('close', () => sheet?.classList.remove('route-target'), { once: true })
+        editTask(item)
+      }, reduce.matches ? 0 : 550)
+    })
+  },
+}) : null
 
 let saving = false
 function saveInTower(request) {
@@ -515,6 +542,8 @@ function saveInTower(request) {
     if (openFolder && !groups(place?.id).some(item => item.folder === openFolder)) openFolder = null
     render()
     const messages = {
+      received: 'Retorno registrado · A fazer',
+      follow: 'Cobrança reagendada',
       edit: 'Alterações salvas na Torre',
       complete: 'Tarefa concluída',
       reopen: 'Tarefa reaberta',
@@ -535,6 +564,7 @@ function saveInTower(request) {
     }
     if (!error && request.action !== 'edit') sound.cue(request.action === 'complete' || request.action === 'move')
     if (!error && canUndo) button(notice, 'Desfazer', () => saveInTower({ action: 'undo' }))
+    if (!error) planner.afterSave(notice, request)
     button(notice, 'Fechar', () => notice.replaceChildren())
     focus('#notice button')
   }, { once: true })
@@ -686,7 +716,17 @@ function controls() {
     const plus = button(scale, '', () => zoom(1.25), '', 'plus')
     plus.id = 'zoomIn'
     plus.ariaLabel = 'Aumentar zoom'
-    element(foot, 'span', 'guide', 'Arraste para explorar  ·  Use a roda para aproximar')
+    if (planner) {
+      const shortcuts = element(foot, 'div', 'paper bay-shortcuts')
+      button(shortcuts, 'Meu dia', () => {
+        stop()
+        planner.today()
+      }, 'primary', 'sun')
+      button(shortcuts, 'Pessoas', () => {
+        stop()
+        planner.people()
+      }, '', 'list')
+    } else element(foot, 'span', 'guide', 'Arraste para explorar  ·  Use a roda para aproximar')
   } else {
     button(nav, place.area, () => switchScene('map', mapOrigin), 'crumb area')
     if (place.district) element(nav, 'span', 'crumb district', place.district)

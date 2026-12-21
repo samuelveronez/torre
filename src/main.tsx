@@ -59,6 +59,7 @@ const defaultHours=Array.from({length:7},(_,i)=>({enabled:i>0&&i<6,start:9,end:i
 function App({userId,email,account}:{userId:string;email:string;account:React.ReactNode}){
  const {agendaRange,setAgendaRange,tasks,setTasks:writeTasks,saveBayChange,theme,setTheme,hours,setHours,setLunch,ready,pending:syncing,error:cloudError,needsRefresh,retry}=useCloudData(userId,defaultHours);
  const [bayOpen,setBayOpen]=useState(false);
+ const [bayPerson,setBayPerson]=useState('');
  const [homeDate,setHomeDate]=useState(new Date());
  const [week,setWeek]=useState(monday(new Date()));const [focus,setFocus]=useState(()=>window.matchMedia('(max-width:767px)').matches?today:'');
  useEffect(()=>{if(window.matchMedia('(max-width:767px)').matches)setFocus(dateKey(week)<=today&&dateKey(plus(week,6))>=today?today:dateKey(week));},[week]);
@@ -69,8 +70,11 @@ function App({userId,email,account}:{userId:string;email:string;account:React.Re
  const [captureOpen,setCaptureOpen]=useState(false),[labelFilter,setLabelFilter]=useState<string[]>([]);
  useEffect(()=>{const listener=(e:KeyboardEvent)=>{if(e.key==='Escape'){dragId.current='';setDrag(null);}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCaptureOpen(true);}};window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener);},[]);
  const filteredTasks=tasks.filter(t=>!labelFilter.length||labelFilter.includes('none')&&!t.labelIds?.length||labelFilter.some(id=>t.labelIds?.includes(id)));
- const [radarFocus,setRadarFocus]=useState<{key:number;id:string}>(),[personFocus,setPersonFocus]=useState<{key:number;id:string}>();const [query,setQuery]=useState(''); const [area,setArea]=useState('Tudo');const [limit,setLimit]=useState(0);const [sideOpen,setSideOpen]=useState(false);const [phone,setPhone]=useState(()=>window.matchMedia('(max-width: 767px)').matches);useEffect(()=>{const media=window.matchMedia('(max-width: 767px)');const update=()=>setPhone(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);const [page,setStoredPage]=usePreference(userId,'page','Tarefas');
+ const [radarFocus,setRadarFocus]=useState<{key:number;id:string}>(),[personFocus,setPersonFocus]=useState<{key:number;id:string;fresh?:boolean}>();const [query,setQuery]=useState(''); const [area,setArea]=useState('Tudo');const [limit,setLimit]=useState(0);const [sideOpen,setSideOpen]=useState(false);const [phone,setPhone]=useState(()=>window.matchMedia('(max-width: 767px)').matches);useEffect(()=>{const media=window.matchMedia('(max-width: 767px)');const update=()=>setPhone(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);const [page,setStoredPage]=usePreference(userId,'page','Tarefas');
  useEffect(()=>{if(!features.labels.length)return;setLabelFilter(ids=>{const visible=ids.filter(id=>id==='none'||features.labels.some(label=>label.id===id&&labelMatchesArea(label,area)));return visible.length===ids.length?ids:visible;});},[features.labels,area]);
+ useEffect(()=>{
+  if(page!=='Conversas'&&personFocus?.fresh)setPersonFocus(undefined);
+ },[page,personFocus]);
  const [density,setDensity]=usePreference(userId,'density','comfortable');const [storedSection,setSettingsSection]=usePreference(userId,'settings-section','Google');const settingsSection=normalizeSection(storedSection);const [plannerKey,setPlannerKey]=useState(0),[newIds,setNewIds]=useState<string[]>([]),[recentKey,setRecentKey]=useState(0),[newNotice,setNewNotice]=useState<string[]>([]);const known=useRef<Set<string>|null>(null);const scrolls=useRef<Record<string,number>>({});const previousPage=useRef(page);const setPage=(next:string)=>{scrolls.current[page]=window.scrollY;setStoredPage(next);};
  useEffect(()=>{document.documentElement.dataset.density=density;},[density]);
  useEffect(()=>{if(phone&&page==='Painel')setStoredPage('Home');},[phone,page]);
@@ -84,7 +88,7 @@ function App({userId,email,account}:{userId:string;email:string;account:React.Re
  useEffect(()=>{void features.load().catch(()=>{});},[page,detailId,modal]);
  const [newTaskArea,setNewTaskArea]=useState<Area>('Pessoal'),[newTaskLabelIds,setNewTaskLabelIds]=useState<string[]>([]);
  async function saveTheme(id:string,fields:{title:string;description:string;area:Task['area'];personName:string}){const old=tasks.find(t=>t.id===id);if(!old)return false;const name=fields.personName.trim();const before=primaryPerson(old).primary?.name??'';const person=name&&name!==before?await features.ensurePerson(name):null;const people=name===before?old.people:composePeople(person&&{name:person.name,personId:person.id},old.situation==='waiting',primaryPerson(old).others);const saved=await setTasks(ts=>ts.map(t=>t.id===id?{...t,title:fields.title,description:fields.description,area:fields.area,people}:t));if(!saved)setMessage('Não foi possível salvar o tema.');return saved;}
- function openNewTask(){setNewTaskArea(page==='Tarefas'&&area==='Profissional'?'Profissional':'Pessoal');setNewTaskLabelIds(page==='Tarefas'?labelFilter.filter(id=>id!=='none'&&features.labels.some(label=>label.id===id&&!label.archived)):[]);setMessage('');setModal('new');}
+ function openNewTask(){setBayPerson('');setNewTaskArea(page==='Tarefas'&&area==='Profissional'?'Profissional':'Pessoal');setNewTaskLabelIds(page==='Tarefas'?labelFilter.filter(id=>id!=='none'&&features.labels.some(label=>label.id===id&&!label.archived)):[]);setMessage('');setModal('new');}
  const [undoEntries,setUndoEntries]=useState<{before?:Task;after:Task;keys:(keyof Task)[]}[]|null>(null),[undoBusy,setUndoBusy]=useState(false);const latestTasks=useRef(tasks);latestTasks.current=tasks;
  const editable:(keyof Task)[]=['priority','title','description','link','area','minutes','due','done','situation','waitingFor','followUp','labelIds','at','focusDate','reservationKind'];
  useEffect(()=>{if(!message||undoBusy)return;const timer=setTimeout(()=>{setMessage('');setUndoEntries(null);},12000);return()=>clearTimeout(timer);},[message,undoEntries,undoBusy]);
@@ -119,6 +123,27 @@ function App({userId,email,account}:{userId:string;email:string;account:React.Re
  </div>
 </>:<SettingsPage features={features} userId={userId} section={settingsSection} onSection={setSettingsSection} theme={theme} onTheme={setTheme} density={density} onDensity={setDensity} agendaRange={agendaRange} onAgendaRange={setAgendaRange} hours={hours} onHours={setHours} onLunch={setLunch} syncing={syncing} labelCounts={Object.fromEntries(features.labels.map(l=>[l.id,tasks.filter(t=>!t.done&&t.labelIds?.includes(l.id)).length]))}/>} </main></AppShell>
  {bayOpen&&<BayMap userId={userId} tasks={tasks} labels={features.labels}
+  context={{people:features.people,events:features.events,calendars:features.calendars,hours,stale:!!features.google?.connected&&!features.fresh}}
+  onNavigate={link=>{
+   setBayOpen(false);
+   if(link.action==='week'){
+    setWeek(monday(new Date()));
+    setFocus(dateKey(new Date()));
+    setPage('Planejamento');
+   }else if(link.action==='reserve'&&link.id){
+    openPlan(link.id);
+    setPlanDay(dateKey(new Date()));
+   }else if(link.action==='new'&&link.name){
+    setBayPerson(link.name);
+    setNewTaskArea(link.area??'Pessoal');
+    setNewTaskLabelIds([]);
+    setMessage('');
+    setModal('new');
+   }else if(link.id){
+    setPersonFocus({id:link.id,key:Date.now(),fresh:link.action==='conversation'});
+    setPage('Conversas');
+   }
+  }}
   onSave={change=>{
    setUndoEntries(null);
    return saveBayChange(change);
@@ -134,6 +159,6 @@ function App({userId,email,account}:{userId:string;email:string;account:React.Re
    }else setDetailId(id);
   }}/>}
  {detailTask&&<TaskDetails key={detailTask.id} features={features} task={detailTask} onClose={()=>setDetailId('')} onSave={updated=>setTasks(ts=>ts.map(t=>t.id===updated.id?updated:t))} onComplete={complete} onReopen={id=>void setTasks(ts=>ts.map(t=>t.id===id?{...t,done:false,at:undefined}:t))} onPlan={openPlan} onUnplan={id=>void setTasks(ts=>ts.map(t=>t.id===id?{...t,at:undefined}:t))}/>}<Notification message={message} actions={<>{undoEntries&&<button disabled={undoBusy} onClick={()=>void undo()}>{undoBusy?'Desfazendo…':'Desfazer'}</button>}<button aria-label="Fechar mensagem" onClick={()=>{setMessage('');setUndoEntries(null);}}><X size={18} aria-hidden="true"/></button></>}/>
- {modal==='new'&&<NewTaskDialog labels={features.labels} people={features.people} ensurePerson={features.ensurePerson}defaultArea={newTaskArea} defaultLabelIds={newTaskLabelIds} message={message} onClose={()=>setModal(null)} onCreate={async task=>{const saved=await setTasks(ts=>[...ts,task]);if(saved){setModal(null);setMessage('Tarefa adicionada às pendências.');}return saved;}}/>}{modal==='plan'&&<ReserveDialog taskTitle={tasks.find(t=>t.id===selected)?.title??''} day={planDay} time={planTime} minDay={today} warning={planWarning} staleCalendar={!!features.google?.connected&&!features.fresh} message={message} onDay={setPlanDay} onTime={setPlanTime} onClose={()=>setModal(null)} onReserve={(day,time)=>void plan(selected,day,time)}/>}</fieldset></PriorityContext.Provider></AgendaRangeContext.Provider>;
+ {modal==='new'&&<NewTaskDialog defaultPerson={bayPerson} labels={features.labels} people={features.people} ensurePerson={features.ensurePerson}defaultArea={newTaskArea} defaultLabelIds={newTaskLabelIds} message={message} onClose={()=>{setBayPerson('');setModal(null);}} onCreate={async task=>{const saved=await setTasks(ts=>[...ts,task]);if(saved){setBayPerson('');setModal(null);setMessage('Tarefa adicionada às pendências.');}return saved;}}/>}{modal==='plan'&&<ReserveDialog taskTitle={tasks.find(t=>t.id===selected)?.title??''} day={planDay} time={planTime} minDay={today} warning={planWarning} staleCalendar={!!features.google?.connected&&!features.fresh} message={message} onDay={setPlanDay} onTime={setPlanTime} onClose={()=>setModal(null)} onReserve={(day,time)=>void plan(selected,day,time)}/>}</fieldset></PriorityContext.Provider></AgendaRangeContext.Provider>;
 }
 createRoot(document.getElementById('root')!).render(<Cloud>{(user,account)=><App key={user.id} userId={user.id} email={user.email??''} account={account}/>}</Cloud>);
