@@ -137,6 +137,17 @@ export function waitingGroups(items) {
   return named
 }
 
+export function inFilter(item, filter, day) {
+  switch (filter) {
+    case 'attention': return item.kind !== 'open'
+    case 'today': return item.due === day
+    case 'waiting': return !!item.waiting
+    case 'people': return !!item.person
+    case 'radar': return !!item.review || !!item.temperature
+    default: return true
+  }
+}
+
 export const normalize = (text) =>
   String(text ?? '')
     .normalize('NFD')

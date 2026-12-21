@@ -135,6 +135,7 @@ function alertFor(task, day, tomorrow) {
     return { kind: 'soon', reason: task.due === day ? 'Vence hoje' : 'Vence amanhã', urgency: dueIn }
   }
   if (task.waiting) return { kind: 'waiting', reason: meanings.waiting }
+  if (task.temperature === 'Crítico') return { kind: 'review', reason: 'Radar crítico' }
   if (task.review) return { kind: 'review', reason: meanings.review }
   const age = daysSince(task.createdAt, day)
   if (!task.due && age >= staleAfter) {

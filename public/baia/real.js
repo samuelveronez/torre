@@ -78,7 +78,13 @@ export const catchall = { p: { id: 'correspondencias', name: 'Correspondências'
 const isCorrespondence = (row) => row?.area === 'p' && row.themes.length === 0
 
 export function correspondenceTargets(sim, id) {
-  const task = sim.tasks.find((item) => item.id === id && item.address === catchall.p.id)
+  const task = sim.tasks.find((item) => item.id === id)
+  const row = sim.rows[task?.sourceIndex]
+  if (row?.themes.length > 1) {
+    return sim.addresses.filter((place) => place.id !== task.address && place.area === areaName[row.area]
+      && !place.free && row.themes.includes(place.theme))
+  }
+  if (task?.address !== catchall.p.id) return []
   if (!task || !isCorrespondence(sim.rows[task.sourceIndex])) return []
   return sim.addresses
     .filter((place) => place.area === areaName.p && place.theme && !place.free)
@@ -128,7 +134,7 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
     createdAt: Number.isInteger(createdAt) ? shift(day, createdAt) : createdAt,
     followUp,
     priority,
-    themes,
+    themes: [...new Set(themes)],
     people,
     radar,
   }))
@@ -157,8 +163,9 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
       .filter((t) => ownerOf.has(t))
       .sort((a, b) => ownerOf.get(a).total - ownerOf.get(b).total || a.localeCompare(b))
     let lot
-    const destination = isCorrespondence(row) && lots.get(correspondenceEdits.get('demo-r' + row.index))
-    if (destination?.area === row.area && destination.theme) {
+    const destination = lots.get(correspondenceEdits.get('demo-r' + row.index))
+    const eligible = isCorrespondence(row) || (row.themes.length > 1 && mine.includes(destination?.theme))
+    if (eligible && destination?.area === row.area && destination.theme) {
       lot = destination
       row.theme = destination.theme
     } else if (mine.length) {
@@ -205,6 +212,8 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
       tasks.push({
         id: 'demo-r' + row.index,
         sourceIndex: row.index,
+        themes: row.themes,
+        primaryAddress: id,
         address: id,
         title: row.title,
         done: false,
@@ -213,6 +222,8 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
         priority: priorities[row.priority],
         person: assigned ? assigned[0].trim() : null,
         waiting,
+        temperature: temperatures[row.radar?.[0]] || null,
+        reviewDate: radarDate,
         review: !!radarDate && radarDate <= day,
         n,
         ...(folder

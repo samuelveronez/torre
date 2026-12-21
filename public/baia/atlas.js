@@ -2,6 +2,7 @@ import { addresses, address, useAddresses, tasksFrom, summarize, today, loadStat
 import { clamp, reduce, geometry as interiorGeometry, coverFrame, animate, gestures } from './camera.js'
 import { lotAnchor, lotSpot, placeLots, shapeLot, traceLot } from './map-lots.js'
 import { button, element, icon, count, building, territory, facade, desk } from './views.js'
+import { createSound } from './sound.js'
 import { editor, directory, volumes } from './panels.js'
 import { folderView } from './folders.js'
 import { volumeSizes, volumeAddress, withVolume, applyEdits, isDemo } from './volume.js'
@@ -78,6 +79,7 @@ const storage = {
   setItem: (key, value) => localStorage.setItem(key, value),
   removeItem: (key) => localStorage.removeItem(key),
 }
+const sound = createSound(storage)
 const fixtureMode = new URLSearchParams(location.search).get('dados')
 const sampleMode = fixtureMode === 'exemplo'
 const simStorage = sampleMode ? {
@@ -418,6 +420,7 @@ function commit(id, done, title) {
   if (demo) volumeEdits = { ...volumeEdits, [id]: { ...volumeEdits[id], done, ...(title ? { title } : {}) } }
   else state = persist(update(state, id, done, title), storage)
   readTasks()
+  if (done !== wasDone) sound.cue(done)
   if (done) undo = id
   else if (id === undo) undo = null
   render()
@@ -455,19 +458,23 @@ function moveCorrespondence(id, destination, title) {
   const target = correspondenceTargets(sim, id).find((place) => place.id === destination)
   const item = tasks.find((task) => task.id === id)
   if (!target || !item || item.done) return
+  const previous = correspondenceEdits.get(id)
+  const origin = address(item.address).name
   correspondenceEdits.set(id, target.id)
   if (title !== item.title) volumeEdits[id] = { ...volumeEdits[id], title }
   refreshCorrespondences()
   notice.replaceChildren(icon('check'), 'Tarefa movida para ' + target.name)
   const restore = button(notice, 'Desfazer', () => {
     if (correspondenceEdits.get(id) !== target.id) return
-    correspondenceEdits.delete(id)
+    if (previous) correspondenceEdits.set(id, previous)
+    else correspondenceEdits.delete(id)
     refreshCorrespondences()
-    notice.replaceChildren(icon('check'), 'Tarefa devolvida a Correspondências')
+    const message = 'Tarefa devolvida a ' + origin
+    notice.replaceChildren(icon('check'), message)
     focus('.folder-view .search')
     if (document.activeElement === document.body || document.activeElement === restore) focus('#list')
     setTimeout(() => {
-      if (notice.textContent === 'Tarefa devolvida a Correspondências') notice.replaceChildren()
+      if (notice.textContent === message) notice.replaceChildren()
     }, 3500)
   })
   focus('#notice button')
@@ -520,6 +527,7 @@ function settingsButton() {
     'gear',
   )
   config.id = 'settings'
+  config.ariaLabel = 'Configurar'
   config.title = 'Escolher prédios, limite de lote e desenhos'
 }
 
@@ -601,6 +609,7 @@ function controls() {
     },
     'light',
   ).id = 'light'
+  sound.mount(tools, mode)
   if (!sim) volumeButton()
   else if (mode === 'map') settingsButton()
   button(
@@ -612,6 +621,11 @@ function controls() {
       directory(
         groups, tasks, openTask, commit, mode === 'map' ? null : place.id,
         correspondence ? () => enter(correspondence, '#list') : null,
+        (p) => {
+          if (mode !== 'map') switchScene('map', '#list')
+          locate(p)
+        },
+        day,
       )
     },
     'primary',

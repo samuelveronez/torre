@@ -758,3 +758,66 @@ test('As reservas cobrem as duas margens sem alterar os lotes salvos', () => {
   assert.deepEqual(places, before)
   assert.deepEqual(cityMargins(390, world), { west: 0, east: 0 })
 })
+
+test('endereço principal respeita os temas, a área e uma única contagem', () => {
+  const data = { tarefas: [
+    ['Óculos', 'p', 't', null, null, 'n', ['Saúde', 'Compras', 'Salvados'], [], null],
+    ['Consulta', 'p', 't', null, null, 'n', ['Saúde'], [], null],
+  ] }
+  const sim = buildReal(data, day)
+  const task = sim.tasks.find((item) => item.id === 'demo-r0')
+  const choices = correspondenceTargets(sim, task.id)
+  assert.deepEqual(choices.map((p) => p.name), ['Saúde'])
+  const assign = (id) => buildReal(data, day, resolveSettings(), {}, new Map([[task.id, id]]))
+  const changed = assign(choices[0].id)
+  assert.equal(changed.tasks.length, 2)
+  assert.equal(changed.tasks.filter((item) => item.primaryAddress === choices[0].id).length, 2)
+  for (const name of ['Família', 'Salvados']) {
+    const invalid = assign(sim.addresses.find((p) => p.name === name).id)
+    assert.equal(invalid.tasks.find((t) => t.id === task.id).address, task.address)
+  }
+})
+
+test('filtros consideram também situação e pessoa quando o prazo domina o sinal', async () => {
+  const { inFilter } = await import('../public/baia/volume.js')
+  const item = { due: day, kind: 'soon', waiting: true, person: 'Lia', review: true }
+  for (const filter of ['today', 'attention', 'waiting', 'people', 'radar']) {
+    assert.equal(inFilter(item, filter, day), true)
+    assert.equal(inFilter({ kind: 'open' }, filter, day), false)
+  }
+})
+
+test('simulação com 800 tarefas mantém contagens e responsáveis', () => {
+  const tarefas = Array.from({ length: 800 }, (_, i) =>
+    ['Pedido ' + i, 'w', i % 2 ? 'w' : 't', null, null, 'n', ['Salvados'], [['Lia', 'w']], null])
+  const { tasks } = buildReal({ tarefas }, day)
+  assert.equal(new Set(tasks.map((t) => t.id)).size, 800)
+  assert.equal(tasks.filter((t) => t.waiting && t.person === 'Lia').length, 400)
+})
+
+test('leitura isolada usa uma RPC, reconcilia etiquetas e acusa diferença de área', async () => {
+  const { readSnapshot, compareSnapshot } = await import('../public/baia/snapshot.js')
+  const calls = []
+  const client = {
+    async rpc(name) {
+      calls.push(name)
+      return { data: { tarefas: [
+        ['Exemplo', 'p', 't', null, null, 'n', ['Família', 'Saúde'], [], null, day],
+      ] } }
+    },
+  }
+  const sim = await readSnapshot(client, day)
+  assert.deepEqual(calls, ['torre_baia_snapshot'])
+  const task = { area: 'personal', status: 'todo', labels: ['Saúde', 'Família'] }
+  assert.deepEqual(compareSnapshot(sim, [task, { ...task, status: 'completed' }]), [])
+  assert.equal(compareSnapshot(sim, [{ ...task, area: 'professional' }]).length, 2)
+  await assert.rejects(readSnapshot({ rpc: async () => ({ error: true }) }, day), /indisponível/)
+  await assert.rejects(readSnapshot({ rpc: async () => ({ data: { tarefas: [[]] } }) }, day), /incompatível/)
+})
+
+test('Radar crítico aparece antes da revisão, preservando os prazos', () => {
+  const sampleTask = sample()[0]
+  const item = { ...sampleTask, waiting: false, review: false, temperature: 'Crítico', due: null }
+  assert.equal(summarize([item], day)('all')[0].reason, 'Radar crítico')
+  assert.equal(summarize([{ ...item, due: shift(day, -1) }], day)('all')[0].kind, 'late')
+})

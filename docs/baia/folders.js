@@ -27,6 +27,7 @@ export function folderView(root, name, items, view, actions) {
   function addSheet(root, item, index, total, person) {
     const sheet = button(root, '', () => actions.open(item), 'sheet-card ' + item.kind)
     sheet.dataset.task = item.id
+    sheet.title = [item.title, person, item.reason].filter(Boolean).join(' · ')
     if (item.severity) sheet.dataset.severity = item.severity
     sheet.style.setProperty('--tilt', ((index * 7) % 5) - 2 + 'deg')
     sheet.style.setProperty('--stack', index + 1)
@@ -50,6 +51,10 @@ export function folderView(root, name, items, view, actions) {
         const section = element(list, 'section', 'person-group')
         section.setAttribute('aria-label', group.name)
         const heading = element(section, 'h3', 'paper', group.name)
+        const initials = group.name === 'Sem responsável' ? '?' : group.name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
+        const avatar = element(heading, 'span', 'person-initials', initials)
+        avatar.ariaHidden = 'true'
+        heading.prepend(avatar)
         element(heading, 'small', '', count(found))
         root = element(section, 'div', 'person-sheets')
       }

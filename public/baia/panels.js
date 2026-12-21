@@ -1,6 +1,6 @@
 import { button, element, icon, signal, count, describe } from './views.js'
 import { addresses, address } from './model.js'
-import { matches } from './volume.js'
+import { matches, inFilter } from './volume.js'
 const dialog = document.querySelector('dialog')
 
 export function panel(title, context) {
@@ -31,6 +31,10 @@ export function editor(item, commit, destinations = [], move) {
     Prazo: item.due ? item.due.split('-').reverse().join('/') : 'Sem prazo',
     Prioridade: item.priority,
     Pessoa: item.person,
+    Radar: item.temperature,
+    Revisão: item.reviewDate?.split('-').reverse().join('/'),
+    Temas: item.themes?.length > 1 ? item.themes.join(' · ') : null,
+    'Endereço principal': item.themes?.length > 1 ? place.name : null,
     Situação: item.waiting ? 'Aguardando retorno' : item.review ? 'Revisar no Radar' : 'A fazer',
   }
   for (const [key, value] of Object.entries(fields)) {
@@ -41,7 +45,7 @@ export function editor(item, commit, destinations = [], move) {
   let destination
   let moveButton
   if (destinations.length) {
-    const label = element(form, 'label', 'address-choice', 'Novo endereço')
+    const label = element(form, 'label', 'address-choice', item.themes?.length > 1 ? 'Trocar endereço principal' : 'Novo endereço')
     destination = element(label, 'select')
     element(destination, 'option', '', 'Escolha um endereço').value = ''
     for (const place of destinations) element(destination, 'option', '', place.name).value = place.id
@@ -73,7 +77,7 @@ export function editor(item, commit, destinations = [], move) {
   finish.focus()
 }
 
-export function directory(groups, tasks, select, reopen, focusPlace, openCorrespondences) {
+export function directory(groups, tasks, select, reopen, focusPlace, openCorrespondences, locate, day) {
   panel('Pendências', count(groups('all')) + ' na Baía')
   const closed = tasks.filter((t) => t.done)
   const tabs = element(dialog, 'div', 'tabs')
@@ -82,6 +86,15 @@ export function directory(groups, tasks, select, reopen, focusPlace, openCorresp
   search.placeholder = 'Buscar pendência'
   search.ariaLabel = 'Buscar pendência'
   search.oninput = () => show(history.ariaPressed === 'true')
+  const filters = element(dialog, 'div', 'directory-tools')
+  const filter = element(filters, 'select')
+  filter.ariaLabel = 'Filtrar pendências'
+  for (const [value, label] of Object.entries({
+    all: 'Todas', attention: 'Atenção', today: 'Hoje', waiting: 'Aguardando', people: 'Com pessoa', radar: 'Radar',
+  })) element(filter, 'option', '', label).value = value
+  filter.onchange = () => show(false)
+  const total = element(filters, 'small')
+  total.role = 'status'
   const list = element(dialog, 'div', 'entries')
   const active = button(tabs, 'Abertas', () => show(false))
   const history = button(tabs, 'Histórico (' + closed.length + ')', () => show(true))
@@ -94,15 +107,25 @@ export function directory(groups, tasks, select, reopen, focusPlace, openCorresp
   function show(done) {
     active.ariaPressed = String(!done)
     history.ariaPressed = String(done)
+    filters.hidden = done
+    let found = 0
     list.replaceChildren()
     const ordered = [...addresses].sort(
       (a, b) => Number(b.id === focusPlace) - Number(a.id === focusPlace),
     )
     for (const place of ordered) {
       const all = done ? closed.filter((t) => t.address === place.id) : groups(place.id)
-      const items = all.filter((t) => matches({ reason: '', ...t }, search.value))
+      const items = all.filter((t) => (done || inFilter(t, filter.value, day))
+        && matches(t, search.value, [place.name, place.area, t.person, ...(t.themes || [])].join(' ')))
+      found += items.length
       if (!items.length) continue
-      element(list, 'h3', '', place.name)
+      const heading = element(list, 'div', 'result-place')
+      element(heading, 'h3', '', place.name)
+      const pin = button(heading, 'Localizar', () => {
+        dialog.close()
+        locate(place)
+      }, '', 'compass')
+      pin.ariaLabel = 'Localizar ' + place.name + ' no mapa'
       for (const item of items) {
         const row = button(
           list,
@@ -116,13 +139,14 @@ export function directory(groups, tasks, select, reopen, focusPlace, openCorresp
         )
         if (!done) signal(row, item)
         const copy = element(row, 'span', '', item.title)
-        element(copy, 'small', item.kind || '', done ? 'Reabrir' : item.reason)
+        element(copy, 'small', item.kind || '', done ? 'Reabrir' : [item.reason, item.person, item.temperature].filter(Boolean).join(' · '))
         row.append(icon('arrow'))
         row.ariaLabel = done ? 'Reabrir ' + item.title : describe(item)
       }
     }
+    total.textContent = found === 1 ? '1 resultado' : found + ' resultados'
     if (!list.children.length) {
-      const none = search.value ? 'Nada encontrado' : done ? 'Nenhuma tarefa concluída.' : 'Tudo em dia'
+      const none = search.value || (!done && filter.value !== 'all') ? 'Nada encontrado' : done ? 'Nenhuma tarefa concluída.' : 'Tudo em dia'
       element(list, 'p', '', none)
     }
   }

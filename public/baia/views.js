@@ -3,6 +3,8 @@ import { alignFacade } from './streets.js'
 import { arrange } from './volume.js'
 
 const symbols = {
+  speaker: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
+  silent: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m17 7-3 7-7 3 3-7zM10 10l4 4"/>',
   late: '<path d="M12 5v9m0 4v.3" stroke-width="3"/>',
   soon: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',

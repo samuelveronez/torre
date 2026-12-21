@@ -1076,7 +1076,7 @@ dd {
     height: 41.5%;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1250px) {
   #route {
     top: 58px;
   }
@@ -1793,4 +1793,124 @@ dialog .address-choice select {
 dialog .tabs,
 dialog form .actions {
   flex-wrap: wrap;
+}
+.person-initials {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #165959;
+  color: #fffaf0;
+  font: 600 12px var(--sans);
+}
+.pile:not(.by-person) {
+  justify-content: safe center;
+}
+.pile:not(.by-person) .sheet-card {
+  width: min(218px, 68vw);
+  padding-right: 28px;
+  margin-left: -16px;
+}
+.pile:not(.by-person) .sheet-card:first-child {
+  margin-left: 0;
+}
+.pile:not(.by-person) .sheet-card strong {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.result-place h3 {
+  margin: 0;
+}
+.sound-panel {
+  display: grid;
+  gap: 20px;
+  font: 15px var(--sans);
+}
+.sound-panel input {
+  padding: 0;
+  accent-color: #125957;
+}
+.sound-panel output {
+  float: right;
+}
+.sound-panel small {
+  line-height: 1.5;
+}
+.sound-cues,
+.result-place,
+.directory-tools:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sound-cues input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.directory-tools {
+  margin-top: 12px;
+  font: 15px var(--sans);
+}
+.directory-tools select {
+  padding: 9px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: #fffefa;
+  color: inherit;
+  max-width: 65%;
+}
+.result-place {
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--edge);
+}
+.result-place button {
+  font: 600 13px var(--sans);
+  color: #125957;
+  flex-shrink: 0;
+}
+dialog dd,
+.row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#tools #sound {
+  padding-inline: 10px;
+}
+@media (max-width: 760px) {
+  #tools .mesa .label,
+  #tools #list .icon {
+    display: none;
+  }
+  #tools {
+    gap: 0;
+  }
+  .result-place button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 420px) {
+  header nav .crumb,
+  header .brand .icon {
+    display: none;
+  }
+}
+@media (max-width: 1150px) {
+  #tools #settings {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 360px) {
+  #tools #list {
+    font-size: 0;
+    gap: 0;
+  }
+  #tools #list .icon {
+    display: inline-flex;
+  }
 }
