@@ -1,0 +1,854 @@
+import { addresses, address, useAddresses, tasksFrom, summarize, today, loadState, persist, update } from './model.js'
+import { clamp, reduce, geometry as interiorGeometry, coverFrame, animate, gestures } from './camera.js'
+import { lotAnchor, lotSpot, placeLots, shapeLot, traceLot } from './map-lots.js'
+import { button, element, icon, count, building, territory, facade, desk } from './views.js'
+import { editor, directory, volumes } from './panels.js'
+import { folderView } from './folders.js'
+import { volumeSizes, volumeAddress, withVolume, applyEdits, isDemo } from './volume.js'
+import { buildReal, catchall, correspondenceTargets, resolveSettings } from './real.js'
+import { settingsPanel, loadPrefs, savePrefs, clearPrefs } from './settings.js'
+import { loadPositions, savePositions } from './positions.js'
+import { doorX, streetFor, streetView } from './streets.js'
+import { frameRoom, roomFocus, roomImage } from './interiors.js'
+import { traffic } from './traffic.js'
+const $ = (selector) => document.querySelector(selector)
+const viewport = $('main')
+const scene = $('#scene')
+const table = $('#desk')
+const nav = $('nav')
+const route = $('#route')
+const tools = $('#tools')
+const foot = $('footer')
+const notice = $('#notice')
+const dialog = $('dialog')
+const lotResponse = await fetch('./lotes.json')
+if (!lotResponse.ok) throw new Error('Não foi possível carregar lotes.json')
+const mapData = await lotResponse.json()
+const { width: worldWidth, height: worldHeight, anchorRule, image } = mapData.map
+const zoomFloor = 1
+const maxZoom = () => Math.max(3, 2200 / geometry('map', overview()).height)
+const overview = () => ({ ...mapData.zones.Ponte, zoom: zoomFloor })
+let map = overview()
+let mapLots
+let DEBUG_LOTS = true
+const atOverview = () => map.zoom === zoomFloor
+
+function geometry(mode, view) {
+  if (mode !== 'map') return interiorGeometry(mode, view)
+  return coverFrame(viewport.clientWidth, viewport.clientHeight, worldWidth, worldHeight, view)
+}
+
+function constrainMap() {
+  const zoom = clamp(map.zoom, zoomFloor, maxZoom())
+  const { x, y } = geometry('map', { ...map, zoom })
+  map = { x, y, zoom }
+}
+
+function roof(place) {
+  const lot = mapLots.get(place.id)
+  const anchor = lotAnchor(lot, anchorRule)
+  return { x: anchor.x, y: anchor.y - lot.h / 2 }
+}
+
+let street
+let room = { x: 0.5, y: 0.5, zoom: 1 }
+let mode = 'map'
+let place
+let selected
+let mapOrigin
+let streetOrigin
+let streetAnchor
+let restoring = false
+let flightStart
+let flight
+let arrival
+let lighting = 0
+let trafficApp
+let undo
+let day
+let tasks
+let groups
+let volume = null
+let volumeEdits = {}
+let openFolder = null
+let folderState = { query: '' }
+const storage = {
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: (key) => localStorage.removeItem(key),
+}
+const fixtureMode = new URLSearchParams(location.search).get('dados')
+const sampleMode = fixtureMode === 'exemplo'
+const simStorage = sampleMode ? {
+  getItem: (key) => storage.getItem('exemplo.' + key),
+  setItem: (key, value) => storage.setItem('exemplo.' + key, value),
+  removeItem: (key) => storage.removeItem('exemplo.' + key),
+} : storage
+let state = loadState(storage)
+let gesture
+
+// Os modos exemplo e reais carregam retratos estáticos distintos. Mudanças nas tarefas ficam em memória.
+// As configurações vêm, em ordem de prioridade, das escolhas deste navegador (menu Configurar),
+// do arquivo configuracoes.json (opcional) e dos padrões.
+let rawData = null
+let fileConfig = {}
+let fileNotice = []
+let positions = {}
+let temporaryPositions = false
+let simulationConfig
+const correspondenceEdits = new Map()
+
+const buildSim = (config, reorganize = false) => {
+  const stored = temporaryPositions ? positions : loadPositions(simStorage)
+  const previous = reorganize ? {} : stored ?? positions
+  simulationConfig = resolveSettings(config)
+  const built = buildReal(rawData, today(), simulationConfig, previous, correspondenceEdits)
+  positions = built.positions
+  built.problems = [...fileNotice, ...built.problems]
+  temporaryPositions = !savePositions(simStorage, positions)
+  if (temporaryPositions) {
+    built.problems.push('As posições dos lotes valem apenas até recarregar')
+  }
+  return built
+}
+async function loadSimulation() {
+  if (!sampleMode && fixtureMode !== 'reais') return null
+  try {
+    const file = sampleMode ? './dados-exemplo.json' : './dados-reais.json'
+    rawData = await fetch(file).then((r) => (r.ok ? r.json() : Promise.reject()))
+    if (sampleMode) return buildSim(loadPrefs(simStorage) ?? {})
+    try {
+      fileConfig = await fetch('./configuracoes.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {}))
+    } catch {
+      fileConfig = {}
+      fileNotice = ['configuracoes.json não pôde ser lido (JSON inválido?); usando os padrões']
+    }
+    return buildSim(loadPrefs(simStorage) ?? fileConfig)
+  } catch {
+    return null
+  }
+}
+let sim = await loadSimulation()
+if (sim) {
+  useAddresses(sim.addresses)
+}
+
+function readTasks() {
+  day = today()
+  tasks = sim
+    ? applyEdits(sim.tasks, volumeEdits)
+    : withVolume(tasksFrom(state.records, day), volume, day, volumeEdits)
+  groups = summarize(tasks, day)
+  $('#warning').hidden = !state.temporary && !sim
+  $('#warning').classList.toggle('sim', !!sim)
+  if (sim) {
+    const base = sampleMode
+      ? 'Simulação com tarefas fictícias · as alterações duram até recarregar.'
+      : 'Simulação com um retrato dos seus dados reais · as tarefas não são gravadas.'
+    $('#warning').textContent = sim.problems.length ? base + ' Configurações: ' + sim.problems.join('; ') + '.' : base
+  }
+}
+
+function focus(selector) {
+  const el = selector && $(selector)
+  if (!el) return
+  restoring = true
+  el.focus({ preventScroll: true })
+  restoring = false
+}
+const target = (id) => '[data-place="' + id + '"]'
+const object = (id) => '[data-task="' + id + '"]'
+const current = () => (mode === 'map' ? map : mode === 'street' ? street : room)
+
+function draw() {
+  const frame = geometry(mode, current())
+  Object.assign(scene.style, {
+    width: frame.width + 'px',
+    height: frame.height + 'px',
+    transform: 'translate3d(' + frame.left + 'px,' + frame.top + 'px,0)',
+  })
+  if (mode === 'street') {
+    const tram = scene.querySelector('.tram')
+    if (tram) tram.style.setProperty('--end', frame.width + 10 + 'px')
+    for (const door of scene.querySelectorAll('.door')) {
+      door.setAttribute('aria-current', String(door.dataset.place === place.id))
+    }
+  }
+  if (mode !== 'map') return
+  const wide = map.zoom < 1.12
+  document.body.classList.toggle('overview', wide)
+  scene.classList.toggle('compact', frame.width < 2450)
+  const districtName = $('#district')
+  const finance = addresses.find((place) => place.district === 'Finanças')
+  const financeX = finance ? roof(finance).x : mapData.zones.Pessoal.x
+  const inFinance = !wide && Math.abs(frame.x - financeX) < 0.07 && frame.y > 0.48 && frame.y < 0.76
+  districtName.hidden = !inFinance
+  for (const node of scene.querySelectorAll('.building')) {
+    node.tabIndex = wide ? -1 : 0
+    node.classList.toggle('selected', node.dataset.place === selected)
+  }
+  const bridge = mapData.zones.Ponte.x
+  for (const el of route.children) {
+    const index = wide ? 0 : frame.y < 0.33 && route.children.length > 4
+      ? 4 : frame.x < bridge - 0.07 ? 1 : frame.x > bridge + 0.07 ? 3 : 2
+    el.ariaPressed = String(el === route.children[index])
+  }
+  $('#zoomOut').disabled = atOverview()
+  $('#zoomIn').disabled = map.zoom >= maxZoom()
+}
+
+function stop() {
+  gesture?.cancel()
+  flight?.()
+  flight = null
+  arrival?.cancel()
+  arrival = null
+  scene.classList.remove('approaching')
+}
+
+function travel(to, finish = () => {}, duration = 750) {
+  stop()
+  const start = { ...map }
+  flightStart = start
+  flight = animate(
+    start,
+    to,
+    (value) => {
+      map = value
+      draw()
+    },
+    () => {
+      map = to
+      flight = null
+      draw()
+      finish()
+    },
+    duration,
+  )
+}
+
+function zoom(factor, clientX, clientY) {
+  if (mode !== 'map') return false
+  stop()
+  const before = geometry(mode, map)
+  const bounds = viewport.getBoundingClientRect()
+  const cx = bounds.width / 2
+  const cy = bounds.height / 2
+  const x = clientX === undefined ? cx : clientX - bounds.left
+  const y = clientY === undefined ? cy : clientY - bounds.top
+  const requested = clamp(map.zoom * factor, zoomFloor, maxZoom())
+  const next = requested - zoomFloor < 1e-9 ? zoomFloor : requested
+  if (next === map.zoom) return false
+  const scale = next / map.zoom
+  const width = before.width * scale
+  const height = before.height * scale
+  const frame = geometry(mode, {
+    x: (x - before.left) / before.width + (cx - x) / width,
+    y: (y - before.top) / before.height + (cy - y) / height,
+    zoom: next,
+  })
+  map = { x: frame.x, y: frame.y, zoom: next }
+  draw()
+  return true
+}
+
+function pan(dx, dy) {
+  // Nos ambientes internos o fundo fica fixo.
+  if (mode === 'room') return
+  const view = current()
+  const before = geometry(mode, view)
+  const next = geometry(mode, {
+    ...view,
+    x: before.x - dx / before.width,
+    y: before.y - dy / before.height,
+  })
+  view.x = next.x
+  view.y = next.y
+  if (mode === 'street' && dx && Math.abs(next.x - streetAnchor) * next.width > 32) {
+    const nearby = addresses.filter((p) => p.street === place.street)
+    const distance = (p) => Math.abs(geometry('street', { ...street, x: doorX(p) }).x - next.x)
+    const nearest = nearby.sort((a, b) => distance(a) - distance(b))[0]
+    if (nearest !== place && distance(nearest) + 0.025 < distance(place)) {
+      place = nearest
+      streetAnchor = next.x
+      controls()
+    }
+  }
+  draw()
+}
+
+// Centro de um bairro: média dos lotes em uso; a ponte fica fixa no meio.
+function districtX(area) {
+  if (!area) return mapData.zones.Ponte.x
+  const lots = addresses.filter((p) => p.area === area && !p.free)
+  const list = lots.length ? lots : addresses.filter((p) => p.area === area)
+  if (!list.length) return mapData.zones[area].x
+  return list.reduce((sum, p) => sum + roof(p).x, 0) / list.length
+}
+
+function district(area) {
+  selected = null
+  const zoom = Math.min(1.65, maxZoom())
+  travel(
+    { x: districtX(area), y: mapData.zones[area ?? 'Ponte'].y, zoom },
+    () => {
+      if (area) {
+        const main = groups(area)[0]?.address || addresses.find((p) => p.area === area).id
+        const targetNode = $(target(main))
+        const box = targetNode.getBoundingClientRect()
+        if (box.left >= 0 && box.right <= innerWidth) focus(target(main))
+      }
+    },
+    1000,
+  )
+}
+
+function northernDistrict() {
+  selected = null
+  const firstLot = addresses.find((place) => !place.free && place.slot?.startsWith('norte:'))
+  if (!firstLot) return
+  const zoom = Math.min(maxZoom(), 1.6)
+  const center = roof(firstLot)
+  travel({ ...center, zoom })
+}
+
+function locate(p) {
+  selected = p.id
+  travel(
+    {
+      ...roof(p),
+      zoom: Math.min(maxZoom(), Math.max(1.58, 1080 / geometry('map', overview()).height)),
+    },
+    () => focus(target(p.id)),
+  )
+}
+
+function switchScene(next, origin) {
+  stop()
+  openFolder = null
+  mode = next
+  if (mode === 'street') streetAnchor = geometry(mode, street).x
+  render()
+  if (mode === 'street' && (!origin || !$(origin))) origin = target(place.id)
+  focus(origin)
+  if (!reduce.matches) {
+    arrival = $('main').animate(
+      [
+        { opacity: 0.6, transform: 'scale(1.035)' },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      { duration: 330, easing: 'ease-out' },
+    )
+  }
+}
+
+function approach(p) {
+  if (mode !== 'map') return
+  const saved = { ...map }
+  selected = p.id
+  const end = { ...roof(p), zoom: Math.min(maxZoom(), Math.max(map.zoom * 1.42, 2.65)) }
+  preload(p)
+  travel(
+    end,
+    () => {
+      map = saved
+      mapOrigin = target(p.id)
+      place = p
+      street = streetView(p)
+      switchScene('street', target(p.id))
+    },
+    680,
+  )
+  scene.classList.add('approaching')
+}
+
+function enter(p, origin = target(p.id)) {
+  if (mode === 'map') mapOrigin = '#list'
+  if (
+    mode === 'map' ||
+    p.street !== place.street ||
+    (mode === 'room' && place !== p) ||
+    (mode === 'street' && document.activeElement === $('#list') && p !== place)
+  ) {
+    street = streetView(p)
+  }
+  streetOrigin = origin
+  place = p
+  // Altura do ponto de interesse em cada ilustração quadrada.
+  const eyeLevel = [
+    0.59, 0.54, 0.55, 0.51, 0.51, 0.623, 0.53, 0.52, 0.54, 0.5, 0.54, 0.55, 0.55, 0.51, 0.5, 0.57,
+  ]
+  room = { x: roomFocus(p), y: roomImage(p) === 'room.png' ? eyeLevel[p.room] : 0.5, zoom: 1 }
+  switchScene('room', '#desk button, #backRoom')
+}
+
+function openTask(p, item) {
+  if (mode !== 'room' || p !== place) {
+    const fromFlag = mode === 'street' && document.activeElement?.closest('.post')
+    enter(p, fromFlag ? '[data-flag="' + p.id + '"]' : target(p.id))
+  }
+  focus(object(item.id))
+  editTask(item)
+}
+
+function back() {
+  if (openFolder) return closeFolder()
+  if (flight) {
+    stop()
+    map = flightStart
+    draw()
+    return
+  }
+  if (mode === 'room') switchScene('street', streetOrigin)
+  else if (mode === 'street') switchScene('map', mapOrigin)
+}
+
+function step(by) {
+  const next = addresses[(addresses.indexOf(place) + by + addresses.length) % addresses.length]
+  if (mode === 'room') return enter(next)
+  place = next
+  street = streetView(next)
+  switchScene('street', target(next.id))
+}
+
+function commit(id, done, title) {
+  const demo = isDemo(id)
+  const wasDone = demo ? !!tasks.find((t) => t.id === id)?.done : state.records[id].done
+  if (demo) volumeEdits = { ...volumeEdits, [id]: { ...volumeEdits[id], done, ...(title ? { title } : {}) } }
+  else state = persist(update(state, id, done, title), storage)
+  readTasks()
+  if (done) undo = id
+  else if (id === undo) undo = null
+  render()
+  notice.replaceChildren()
+  notice.append(
+    icon('check'),
+    done ? 'Tarefa concluída' : wasDone ? 'Tarefa reaberta' : 'Alterações salvas',
+  )
+  if (undo) button(notice, 'Desfazer', () => commit(undo, false))
+  else
+    setTimeout(() => {
+      if (!undo) notice.replaceChildren()
+    }, 3500)
+  if (mode === 'room' && !done && $(object(id))) focus(object(id))
+  else focus(done ? '#notice button' : '#list')
+}
+
+function editTask(item) {
+  const destinations = sim && !item.done ? correspondenceTargets(sim, item.id) : []
+  editor(item, commit, destinations, moveCorrespondence)
+}
+
+function refreshCorrespondences() {
+  const activePlace = place?.id
+  const problems = sim.problems
+  sim = buildReal(rawData, today(), simulationConfig, positions, correspondenceEdits)
+  sim.problems = problems
+  useAddresses(sim.addresses)
+  if (activePlace) place = address(activePlace)
+  readTasks()
+  render()
+}
+
+function moveCorrespondence(id, destination, title) {
+  const target = correspondenceTargets(sim, id).find((place) => place.id === destination)
+  const item = tasks.find((task) => task.id === id)
+  if (!target || !item || item.done) return
+  correspondenceEdits.set(id, target.id)
+  if (title !== item.title) volumeEdits[id] = { ...volumeEdits[id], title }
+  refreshCorrespondences()
+  notice.replaceChildren(icon('check'), 'Tarefa movida para ' + target.name)
+  const restore = button(notice, 'Desfazer', () => {
+    if (correspondenceEdits.get(id) !== target.id) return
+    correspondenceEdits.delete(id)
+    refreshCorrespondences()
+    notice.replaceChildren(icon('check'), 'Tarefa devolvida a Correspondências')
+    focus('.folder-view .search')
+    if (document.activeElement === document.body || document.activeElement === restore) focus('#list')
+    setTimeout(() => {
+      if (notice.textContent === 'Tarefa devolvida a Correspondências') notice.replaceChildren()
+    }, 3500)
+  })
+  focus('#notice button')
+}
+
+function light() {
+  const hour = new Date().getHours()
+  const night = lighting === 2 || (!lighting && (hour < 6 || hour >= 18))
+  document.body.classList.toggle('night', night)
+  const toggle = $('#light')
+  const label = ['Auto', 'Dia', 'Noite'][lighting]
+  toggle.replaceChildren(icon(['auto', 'sun', 'moon'][lighting]), label)
+  toggle.ariaLabel = 'Iluminação: ' + label
+  toggle.title = 'Alternar iluminação · ' + label
+}
+
+function themeCounts() {
+  const counts = new Map()
+  for (const row of rawData.tarefas) for (const theme of row[6]) counts.set(theme, (counts.get(theme) || 0) + 1)
+  return [...counts.entries()]
+}
+
+// Aplica as escolhas e refaz o mapa sem recarregar. null volta ao arquivo e aos padrões.
+function applyConfig(raw, reorganize = false) {
+  if (raw) savePrefs(simStorage, raw)
+  else clearPrefs(simStorage)
+  sim = buildSim(raw ?? fileConfig, reorganize)
+  useAddresses(sim.addresses)
+  if (reorganize) map = overview()
+  openFolder = null
+  selected = null
+  readTasks()
+  render()
+  const message = raw ? 'Configurações aplicadas' : 'Voltou ao padrão'
+  notice.replaceChildren(icon('check'), reorganize ? 'Lotes reorganizados' : message)
+  setTimeout(() => notice.replaceChildren(), 3500)
+}
+
+function settingsButton() {
+  const config = button(
+    tools,
+    'Configurar',
+    () => {
+      stop()
+      const mine = loadPrefs(simStorage)
+      settingsPanel({ raw: mine ?? fileConfig, themes: themeCounts(), custom: !!mine, apply: applyConfig })
+    },
+    'config',
+    'gear',
+  )
+  config.id = 'settings'
+  config.title = 'Escolher prédios, limite de lote e desenhos'
+}
+
+function volumeButton() {
+  const mesa = button(
+    tools,
+    '',
+    () => {
+      stop()
+      volumes(volume, volumeSizes, chooseVolume)
+    },
+    'mesa',
+    'list',
+  )
+  element(mesa, 'span', 'label', volume === null ? 'Volume' : 'Volume · ' + volume)
+  mesa.id = 'volume'
+  mesa.ariaLabel = volume === null ? 'Volume da mesa' : 'Volume da mesa: ' + volume + ' itens'
+  mesa.title = 'Testar a mesa de Assinaturas com mais itens (dados temporários)'
+}
+
+const visibility = button(document.body, 'Ocultar controles', toggleControls, 'map-visibility paper')
+function toggleControls() {
+  const hidden = document.body.classList.toggle('map-clear')
+  visibility.textContent = hidden ? 'Mostrar controles' : 'Ocultar controles'
+  visibility.setAttribute('aria-expanded', String(!hidden))
+  visibility.title = 'Alternar controles (H)'
+  draw()
+}
+
+function controls() {
+  for (const el of [nav, route, tools, foot]) el.replaceChildren()
+  const home = button(
+    nav,
+    'Baía',
+    () => {
+      if (mode === 'map') travel(overview())
+      else switchScene('map', mapOrigin)
+    },
+    'brand',
+    'compass',
+  )
+  home.title = mode === 'map' ? 'Visão geral' : 'Voltar ao mapa'
+  if (mode === 'map') {
+    element(nav, 'span', 'crumb', 'Finanças').id = 'district'
+    button(route, 'Visão geral', () => travel(overview()))
+    button(route, 'Pessoal', () => district('Pessoal'))
+    button(route, 'Ponte', () => district(null))
+    button(route, 'Profissional', () => district('Profissional'))
+    if (addresses.some((place) => !place.free && place.slot?.startsWith('norte:'))) button(route, 'Norte', northernDistrict).id = 'northRoute'
+    const scale = element(foot, 'div', 'paper scale')
+    const out = button(scale, '', () => zoom(0.8), '', 'minus')
+    out.id = 'zoomOut'
+    out.ariaLabel = 'Diminuir zoom'
+    const plus = button(scale, '', () => zoom(1.25), '', 'plus')
+    plus.id = 'zoomIn'
+    plus.ariaLabel = 'Aumentar zoom'
+    element(foot, 'span', 'guide', 'Arraste para explorar  ·  Use a roda para aproximar')
+  } else {
+    button(nav, place.area, () => switchScene('map', mapOrigin), 'crumb area')
+    if (place.district) element(nav, 'span', 'crumb district', place.district)
+    element(nav, 'strong', 'crumb', place.name)
+    const bar = element(foot, 'div', 'paper travel')
+    button(bar, '', () => step(-1), '', 'back').ariaLabel = 'Anterior'
+    if (mode === 'street') {
+      button(bar, 'Voltar ao mapa', back, 'return')
+      button(bar, 'Entrar em ' + place.name, () => enter(place, '#enter'), 'primary').id = 'enter'
+    } else {
+      button(bar, 'Voltar à rua', back, 'primary').id = 'backRoom'
+      element(bar, 'span', 'counter', count(groups(place.id)))
+    }
+    button(bar, '', () => step(1), '', 'arrow').ariaLabel = 'Próximo'
+  }
+  button(
+    tools,
+    '',
+    () => {
+      lighting = (lighting + 1) % 3
+      light()
+    },
+    'light',
+  ).id = 'light'
+  if (!sim) volumeButton()
+  else if (mode === 'map') settingsButton()
+  button(
+    tools,
+    'Pendências',
+    () => {
+      stop()
+      const correspondence = sim && address(catchall.p.id)
+      directory(
+        groups, tasks, openTask, commit, mode === 'map' ? null : place.id,
+        correspondence ? () => enter(correspondence, '#list') : null,
+      )
+    },
+    'primary',
+    'list',
+  ).id = 'list'
+  light()
+}
+
+function mapScene() {
+  scene.style.backgroundImage = 'url(' + image + ')'
+  if (trafficApp) {
+    scene.append(trafficApp.canvas)
+    if (!reduce.matches) trafficApp.start()
+  }
+  mapLots = placeLots(addresses, mapData)
+  for (const place of addresses) {
+    const lot = mapLots.get(place.id)
+    const spot = lotSpot(lot, anchorRule)
+    const node = building(scene, place, groups(place.id), approach, spot, lot.painted)
+    if (lot.outline) {
+      node.style.transform = 'translate(-' + spot.anchorX + '%, -' + spot.anchorY + '%)'
+      node.classList.add('diagonal')
+      shapeLot(element(node, 'span', 'lot-hit'), lot.outline)
+    }
+  }
+
+  const markers = element(scene, 'div', 'lot-debug')
+  markers.hidden = !DEBUG_LOTS
+  markers.setAttribute('aria-hidden', 'true')
+  const lots = new Map(mapData.lots.map((lot) => [lot.id, lot]))
+  for (const lot of mapLots.values()) lots.set(lot.id, lot)
+  for (const lot of lots.values()) {
+    const spot = lotSpot(lot, anchorRule)
+    const marker = element(markers, 'div', 'lot-marker')
+    marker.dataset.lot = lot.id
+    Object.assign(marker.style, {
+      left: spot.x + '%',
+      top: spot.y + '%',
+      width: spot.size + '%',
+      height: spot.h + '%',
+    })
+    marker.style.setProperty('--lot-anchor-x', spot.anchorX + '%')
+    marker.style.setProperty('--lot-anchor-y', spot.anchorY + '%')
+    if (lot.outline) traceLot(marker, lot.outline)
+    element(marker, 'span', '', lot.id)
+  }
+  const labels = element(document.body, 'div', 'territories')
+  for (const area of ['Pessoal', 'Profissional']) {
+    territory(labels, area, groups(area), () => district(area), locate)
+  }
+}
+
+function streetScene() {
+  const group = place.street
+  const plan = streetFor(place)
+  scene.style.backgroundImage = 'url(' + plan.image + ')'
+  if (plan.half) {
+    scene.style.backgroundSize = '100% 200%'
+    scene.style.backgroundPosition = plan.half
+  }
+  if (plan.signs) scene.classList.add('business')
+  for (const p of addresses.filter((p) => p.street === group))
+    facade(scene, p, groups(p.id), enter, openTask)
+  if (place.look < 3) element(scene, 'div', 'tram').style.bottom = place.look ? '4%' : '17%'
+}
+
+function showFolder() {
+  $('.folder-view')?.remove()
+  const items = openFolder ? groups(place.id).filter((t) => t.folder === openFolder) : []
+  if (!items.length) openFolder = null
+  table.classList.toggle('pile-open', !!openFolder)
+  if (!openFolder) return
+  const actions = { close: closeFolder, open: openDocument }
+  folderView(table, openFolder, items, folderState, actions)
+}
+
+function chooseFolder(name) {
+  openFolder = name
+  folderState = { query: '' }
+  showFolder()
+  $('.folder-view .search')?.focus()
+}
+
+function closeFolder() {
+  const name = openFolder
+  openFolder = null
+  $('.folder-view')?.remove()
+  table.classList.remove('pile-open')
+  focus('[data-folder="' + name + '"]')
+}
+
+function openDocument(item) {
+  editTask(item)
+  dialog.addEventListener(
+    'close',
+    () => {
+      const idle = !document.activeElement || document.activeElement === document.body
+      if (idle) (document.querySelector('.folder-view [data-task="' + item.id + '"]') || $('.folder-view .search'))?.focus()
+    },
+    { once: true },
+  )
+}
+
+function chooseVolume(size) {
+  volume = size
+  volumeEdits = {}
+  undo = null
+  openFolder = null
+  notice.replaceChildren()
+  readTasks()
+  const home = address(volumeAddress)
+  if (size !== null && !(mode === 'room' && place === home)) enter(home, '#volume')
+  else render()
+}
+
+function render() {
+  $('.territories')?.remove()
+  $('.folder-view')?.remove()
+  scene.replaceChildren()
+  scene.removeAttribute('style')
+  scene.className = mode
+  document.body.dataset.mode = mode
+  document.body.classList.remove('overview')
+  table.replaceChildren()
+  table.hidden = mode !== 'room'
+  controls()
+  if (mode !== 'map') trafficApp?.stop()
+  if (mode === 'map') {
+    constrainMap()
+    mapScene()
+  } else if (mode === 'street') streetScene()
+  else {
+    frameRoom(scene, place)
+    desk(table, groups(place.id), editTask, chooseFolder)
+    showFolder()
+  }
+  draw()
+}
+
+const images = new Map()
+function preload(p) {
+  for (const src of [
+    streetFor(p).image,
+    roomImage(p),
+    innerWidth / innerHeight >= 1.5 ? 'table-wide.png' : 'tabletop.png',
+    'objects.png',
+  ]) {
+    if (images.has(src)) continue
+    const img = new Image()
+    img.src = src
+    images.set(src, img)
+  }
+}
+
+gesture = gestures($('main'), { stop, pan, zoom })
+scene.addEventListener('focusin', (event) => {
+  const el = event.target.closest('[data-place],.facade')
+  if (!el || restoring || flight || !event.target.matches(':focus-visible')) return
+  const box = event.target.getBoundingClientRect()
+  const bounds = viewport.getBoundingClientRect()
+  if (box.left >= bounds.left && box.right <= bounds.right && box.top >= bounds.top && box.bottom <= bounds.bottom) return
+  const p = addresses.find(
+    (p) => p.id === (el.dataset.place || el.querySelector('.door')?.dataset.place),
+  )
+  if (!p) return
+  if (mode === 'map') map = { ...map, ...roof(p) }
+  if (mode === 'street') {
+    street.x = doorX(p)
+    streetAnchor = geometry(mode, street).x
+    place = p
+    controls()
+  }
+  draw()
+})
+window.addEventListener('keydown', (e) => {
+  if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return
+  if (mode === 'map' && e.key.toLowerCase() === 'd') {
+    if (!e.repeat) {
+      DEBUG_LOTS = !DEBUG_LOTS
+      $('.lot-debug').hidden = !DEBUG_LOTS
+    }
+    return
+  }
+  if (mode === 'map' && (e.key.toLowerCase() === 'h' ||
+      (e.key === 'Escape' && document.body.classList.contains('map-clear')))) {
+    if (!e.repeat) toggleControls()
+    return
+  }
+  if (e.key === 'Escape') {
+    document.activeElement?.closest('.post')?.classList.remove('pinned')
+    back()
+  }
+  if (['+', '=', '-'].includes(e.key)) zoom(e.key === '-' ? 0.8 : 1.25)
+  if (e.key.startsWith('Arrow')) {
+    e.preventDefault()
+    stop()
+    pan(
+      e.key === 'ArrowLeft' ? 70 : e.key === 'ArrowRight' ? -70 : 0,
+      e.key === 'ArrowUp' ? 70 : e.key === 'ArrowDown' ? -70 : 0,
+    )
+  }
+})
+window.addEventListener('resize', () => {
+  stop()
+  if (mode === 'map') {
+    if (atOverview()) map = overview()
+    else constrainMap()
+  }
+  if (mode === 'room') {
+    frameRoom(scene, place)
+    room.y = 0.5
+  }
+  draw()
+})
+const asked = new URLSearchParams(location.search).get('volume')
+if (!sim && asked !== null && volumeSizes.includes(Number(asked))) volume = Number(asked)
+readTasks()
+render()
+if (volume !== null) enter(address(volumeAddress), '#volume')
+setInterval(() => {
+  light()
+  if (today() !== day && !dialog.open) {
+    readTasks()
+    render()
+  }
+}, 60000)
+if (window.PIXI && !reduce.matches) {
+  traffic(worldWidth, worldHeight)
+    .then((app) => {
+      trafficApp = app
+      if (mode === 'map') scene.prepend(app.canvas)
+      else app.stop()
+    })
+    .catch(() => {})
+}
+reduce.onchange = () => {
+  if (reduce.matches) trafficApp?.stop()
+  else if (mode === 'map') trafficApp?.start()
+}
+window.addEventListener('load', () =>
+  preload(addresses.find((p) => p.id === 'subscriptions') || addresses[0]),
+)

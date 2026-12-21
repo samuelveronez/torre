@@ -1,0 +1,16 @@
+{
+  "tarefas": [
+    ["Separar comprovantes", "p", "t", null, null, "n", [], [], null],
+    ["Revisar uma cobrança", "p", "t", null, null, "m", [], [], null],
+    ["Organizar documentos da casa", "p", "t", null, null, "n", [], [], null],
+    ["Conferir pedido de exemplo", "p", "t", null, null, "l", [], [], null],
+    ["Guardar manual da cafeteira", "p", "t", null, null, "l", [], [], null],
+    ["Agendar check-up", "p", "t", null, null, "m", ["Saúde"], [], null],
+    ["Conferir pedido de óculos", "p", "t", null, null, "n", ["Saúde"], [], null],
+    ["Organizar resultados de exames", "p", "t", null, null, "n", ["Saúde"], [], null],
+    ["Separar documentos da consulta", "p", "t", null, null, "n", ["Saúde"], [], null],
+    ["Revisar lista do mercado", "p", "t", null, null, "n", ["Compras"], [], null],
+    ["Escolher data do almoço", "p", "t", null, null, "n", ["Família"], [], null],
+    ["Revisar inventário fictício", "w", "t", null, null, "m", ["Salvados"], [], null]
+  ]
+}
