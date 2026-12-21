@@ -17,6 +17,7 @@ export function editor(item, commit, destinations = [], move) {
   const place = address(item.address)
   panel(item.title, [place.area, place.district, place.name].filter(Boolean).join('  ›  '))
   const info = element(dialog, 'div', 'status ' + item.kind, item.reason)
+  if (item.severity) info.dataset.severity = item.severity
   info.prepend(signal(dialog, item))
   const form = element(dialog, 'form')
   const label = element(form, 'label', '', 'Título da tarefa')

@@ -175,3 +175,49 @@ export function plaza(lanes) {
   c.fillRect(223, 303, 232, 194)
   return c.canvas
 }
+
+export function skiff() {
+  const c = surface(48, 22)
+  ellipse(c, 24, 16.5, 19, 3.5, '#133a3b77')
+  c.fillStyle = '#7b5941'
+  c.beginPath()
+  c.moveTo(5, 11)
+  c.quadraticCurveTo(24, 7, 44, 11)
+  c.quadraticCurveTo(39, 18, 13, 18)
+  c.closePath()
+  c.fill()
+  ellipse(c, 23.5, 11.5, 15, 3.6, '#e5c28c')
+  line(c, '#f5e5bb', 1.15, [[9, 12], [24, 9], [42, 11]])
+  box(c, 18, 7, 11, 6, 1.8, '#775046')
+  box(c, 21, 6, 7, 4.7, 1, '#d5dde0')
+  line(c, '#fcf1cf', 0.8, [[21, 6.5], [26, 6.5]])
+  return c.canvas
+}
+
+export function waterGlint(wake = false) {
+  const c = surface(104, 24, 2)
+  const bands = wake ? [3, 9, 16] : [9, 14, 18]
+  for (const y of bands) {
+    const wash = c.createLinearGradient(0, 0, 104, 0)
+    wash.addColorStop(0, '#e6f8e000')
+    wash.addColorStop(0.4, wake ? '#def2d3b5' : '#d9fae092')
+    wash.addColorStop(1, '#d2f6ed00')
+    c.strokeStyle = wash
+    c.lineWidth = wake ? 1.8 : 1.2
+    c.beginPath()
+    c.moveTo(2, y)
+    c.bezierCurveTo(36, y - 4, 64, 11, 102, wake ? 11 : y + 1)
+    c.stroke()
+  }
+  return c.canvas
+}
+
+export function headlight() {
+  const c = surface(48, 30, 2)
+  const wash = c.createRadialGradient(17, 15, 0, 23, 15, 18)
+  wash.addColorStop(0, '#ffe6aee6')
+  wash.addColorStop(0.35, '#ffda8599')
+  wash.addColorStop(1, '#ffda8500')
+  ellipse(c, 25, 15, 22, 10, wash)
+  return c.canvas
+}

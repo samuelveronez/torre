@@ -27,6 +27,7 @@ export function folderView(root, name, items, view, actions) {
   function addSheet(root, item, index, total, person) {
     const sheet = button(root, '', () => actions.open(item), 'sheet-card ' + item.kind)
     sheet.dataset.task = item.id
+    if (item.severity) sheet.dataset.severity = item.severity
     sheet.style.setProperty('--tilt', ((index * 7) % 5) - 2 + 'deg')
     sheet.style.setProperty('--stack', index + 1)
     sheet.style.setProperty('--delay', Math.min(index, 14) * 22 + 'ms')

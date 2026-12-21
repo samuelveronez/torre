@@ -119,12 +119,13 @@ export function addressesFor(rows, assignments, ownLot, existing = new Map()) {
 }
 
 export function buildReal(data, day, config = resolveSettings(), positions = {}, correspondenceEdits = new Map()) {
-  const rows = data.tarefas.map(([title, area, status, due, followUp, priority, themes, people, radar], i) => ({
+  const rows = data.tarefas.map(([title, area, status, due, followUp, priority, themes, people, radar, createdAt], i) => ({
     index: i,
     title,
     area,
     status,
-    due,
+    due: Number.isInteger(due) ? shift(day, due) : due,
+    createdAt: Number.isInteger(createdAt) ? shift(day, createdAt) : createdAt,
     followUp,
     priority,
     themes,
@@ -208,6 +209,7 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
         title: row.title,
         done: false,
         due: row.due || null,
+        createdAt: row.createdAt || null,
         priority: priorities[row.priority],
         person: assigned ? assigned[0].trim() : null,
         waiting,

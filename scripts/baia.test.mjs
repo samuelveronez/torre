@@ -1,4 +1,4 @@
-import { lanes, stroll } from '../public/baia/routes.js'
+import { boatPose, lanes, routeOpacity, stroll } from '../public/baia/routes.js'
 import { volumeSizes, volumeTasks, withVolume, arrange, matches, waitingGroups } from '../public/baia/volume.js'
 import { buildReal, capacity, correspondenceTargets, resolveSettings } from '../public/baia/real.js'
 import { cityMargins, vacantPlots, EAST_TILE, plan, reserveFor, reserved, worldWidth, fromBase, toBase, BRIDGE, WEST_TILE } from '../public/baia/layout.js'
@@ -16,6 +16,7 @@ import {
   summarize,
   tasksFrom,
   today,
+  shift,
   addresses,
   useAddresses,
 } from '../public/baia/model.js'
@@ -72,6 +73,52 @@ test('Lotes normalizados têm âncoras na base central e preservam todos os ende
     assert.ok(lot.x >= 0 && lot.x + lot.w <= 1)
     assert.ok(lot.y >= 0 && anchor.y <= 1)
   }
+})
+
+test('Alertas separam as três faixas de atraso e priorizam o prazo mais antigo', () => {
+  const template = { address: 'subscriptions', title: 'Tarefa exemplo', done: false, waiting: false, review: false }
+  const tasks = [-2, -3, -7, -8, -10].map((offset) => ({
+    ...template, id: 'prazo' + offset, due: shift(day, offset),
+  }))
+  const result = summarize(tasks, day)('subscriptions')
+  assert.deepEqual(result.map((task) => task.id), ['prazo-10', 'prazo-8', 'prazo-7', 'prazo-3', 'prazo-2'])
+  assert.deepEqual(result.map((task) => task.severity), ['critico', 'critico', 'acentuado', 'acentuado', 'recente'])
+  assert.equal(result[0].reason, 'Venceu há 10 dias')
+  const open = summarize(tasks.map((task) => task.id === 'prazo-10' ? { ...task, done: true } : task), day)
+  assert.equal(open('subscriptions')[0].id, 'prazo-8')
+})
+
+test('O aviso de tarefa parada exige idade conhecida e cede a retorno, revisão e prazos', () => {
+  const base = { address: 'subscriptions', title: 'Exemplo', createdAt: shift(day, -14) }
+  const tasks = [
+    { ...base, id: 'parada' },
+    { ...base, id: 'sem-criacao', createdAt: undefined },
+    { ...base, id: 'recente', createdAt: shift(day, -13) },
+    { ...base, id: 'prazo-futuro', due: shift(day, 3) },
+    { ...base, id: 'retorno', waiting: true },
+    { ...base, id: 'radar', review: true },
+  ]
+  const items = summarize(tasks, day)('subscriptions')
+  const byId = new Map(items.map((task) => [task.id, task]))
+  assert.deepEqual(items.map((task) => task.kind), ['waiting', 'review', 'stale', 'open', 'open', 'open'])
+  assert.equal(byId.get('parada').reason, 'Parada há 14 dias')
+  assert.equal(byId.get('sem-criacao').kind, 'open')
+  assert.equal(byId.get('prazo-futuro').kind, 'open')
+})
+
+test('Barcos percorrem a rota nos dois sentidos e reiniciam com opacidade zero', () => {
+  const route = { from: 400, to: 2500, y: 1160, duration: 80 }
+  const first = boatPose(0, route)
+  const center = boatPose(40, route)
+  assert.equal(first.x, route.from)
+  assert.equal(first.alpha, 0)
+  assert.equal(center.x, 1450)
+  assert.equal(center.alpha, 1)
+  assert.ok(Math.abs(center.y - route.y) < 2.01)
+  assert.ok(boatPose(79.5, route).alpha < 0.1)
+  assert.equal(boatPose(80, route).alpha, 0)
+  assert.equal(boatPose(40, { ...route, from: route.to, to: route.from }).direction, -1)
+  assert.equal(routeOpacity(12, 12, 1), 0)
 })
 
 test('Correspondências move uma tarefa sem tema para outro endereço pessoal, com retorno e recontagem', () => {

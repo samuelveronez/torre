@@ -82,6 +82,9 @@ main {
   cursor: grab;
   will-change: transform;
 }
+#scene.room {
+  cursor: default;
+}
 #scene:active {
   cursor: grabbing;
 }
@@ -415,7 +418,16 @@ button.primary:hover {
   color: #883626;
 }
 .late {
-  --tone: #ae3e29;
+  --tone: #974b32;
+}
+.late[data-severity='acentuado'] {
+  --tone: #ab3927;
+}
+.late[data-severity='critico'] {
+  --tone: #842537;
+}
+.stale {
+  --tone: #6c5d43;
 }
 .soon {
   --tone: #975600;
@@ -441,7 +453,10 @@ button.primary:hover {
   box-shadow: inset 0 0 0 1px #462d171c;
 }
 .sign.soon {
-  background: #bb730e;
+  background: #a5640d;
+}
+.sign.late[data-severity='critico'] {
+  box-shadow: 0 0 0 2px #fff0db, 0 2px 7px #5521347a;
 }
 .sign .icon {
   width: 18px;
@@ -489,6 +504,7 @@ button.primary:hover {
 }
 .region,
 .find {
+  transition: background-color 160ms ease;
   padding: 8px 12px;
   width: 100%;
   display: flex;
@@ -631,6 +647,20 @@ button.primary:hover {
 }
 .overview .building:is(:hover, :focus-visible) .tag {
   top: 5%;
+}
+.overview .building:not(:hover, :focus-visible) .tag:has(.sign[data-severity='critico']) {
+  display: flex;
+  padding: 3px;
+  background: #fff6dfed;
+  font-size: 0;
+  gap: 0;
+}
+.overview .building:not(:hover, :focus-visible) .tag:has(.sign[data-severity='critico'])::after {
+  display: none;
+}
+.building[data-place]:hover .tag,
+.door[data-place]:hover .tag {
+  border-color: #b58554;
 }
 .facade {
   top: 72%;
@@ -873,7 +903,7 @@ button.primary:hover {
   font-size: 13px;
 }
 .object:has(.sign.late) .due {
-  background: #9b3624;
+  background: #974b32;
 }
 .object:has(.sign.soon) .due {
   background: #955305;
@@ -1463,11 +1493,11 @@ dd {
   font-size: 12px;
   color: #6a6251;
 }
-.sheet-card.late {
-  border-top-color: #9b3624;
+.sheet-card:is(.late, .stale) {
+  border-top-color: var(--tone);
 }
 .sheet-card.late small {
-  color: #9b3624;
+  color: var(--tone);
   font-weight: 600;
 }
 .sheet-card.soon {

@@ -15,6 +15,10 @@
     ["Confirmar horário da vistoria", "w", "w", null, null, "m", ["Salvados"], [["Lia", "w"]], null],
     ["Receber a lista revisada", "w", "w", null, null, "n", ["Salvados"], [["Lia", "w"]], null],
     ["Pedir retorno sobre as fotos", "w", "w", null, null, "n", ["Salvados"], [["Rui", "w"]], null],
-    ["Aguardar autorização para retirada", "w", "w", null, null, "n", ["Salvados"], [], null]
+    ["Aguardar autorização para retirada", "w", "w", null, null, "n", ["Salvados"], [], null],
+    ["Enviar comprovante da revisão", "p", "t", -2, null, "n", ["Família"], [], null],
+    ["Confirmar a reserva do almoço", "p", "t", -5, null, "m", ["Família"], [], null],
+    ["Responder à proposta da escola", "p", "t", -11, null, "h", ["Família"], [], null],
+    ["Reunir comprovantes da mudança", "p", "t", null, null, "n", ["Família"], [], null, -21]
   ]
 }

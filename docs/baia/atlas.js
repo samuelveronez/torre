@@ -64,6 +64,7 @@ let flight
 let arrival
 let lighting = 0
 let trafficApp
+let trafficRequested = false
 let undo
 let day
 let tasks
@@ -332,13 +333,13 @@ function switchScene(next, origin) {
   if (mode === 'street' && (!origin || !$(origin))) origin = target(place.id)
   focus(origin)
   if (!reduce.matches) {
-    arrival = $('main').animate(
-      [
-        { opacity: 0.6, transform: 'scale(1.035)' },
-        { opacity: 1, transform: 'scale(1)' },
-      ],
-      { duration: 330, easing: 'ease-out' },
-    )
+    const frames = next === 'map'
+      ? [{ opacity: 0.82 }, { opacity: 1 }]
+      : [{ opacity: 0.76, transform: 'translateY(4px) scale(1.014)' }, { opacity: 1, transform: 'none' }]
+    arrival = viewport.animate(frames, {
+      duration: next === 'map' ? 220 : 310,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    })
   }
 }
 
@@ -476,6 +477,7 @@ function light() {
   const hour = new Date().getHours()
   const night = lighting === 2 || (!lighting && (hour < 6 || hour >= 18))
   document.body.classList.toggle('night', night)
+  trafficApp?.setNight(night)
   const toggle = $('#light')
   const label = ['Auto', 'Dia', 'Noite'][lighting]
   toggle.replaceChildren(icon(['auto', 'sun', 'moon'][lighting]), label)
@@ -620,10 +622,6 @@ function controls() {
 
 function mapScene() {
   scene.style.backgroundImage = 'url(' + image + ')'
-  if (trafficApp) {
-    scene.append(trafficApp.canvas)
-    if (!reduce.matches) trafficApp.start()
-  }
   mapLots = placeLots(addresses, mapData)
   for (const place of addresses) {
     const lot = mapLots.get(place.id)
@@ -736,7 +734,6 @@ function render() {
   table.replaceChildren()
   table.hidden = mode !== 'room'
   controls()
-  if (mode !== 'map') trafficApp?.stop()
   if (mode === 'map') {
     constrainMap()
     mapScene()
@@ -747,6 +744,7 @@ function render() {
     showFolder()
   }
   draw()
+  syncTraffic()
 }
 
 const images = new Map()
@@ -836,19 +834,31 @@ setInterval(() => {
     render()
   }
 }, 60000)
-if (window.PIXI && !reduce.matches) {
+function syncTraffic() {
+  const animated = mode === 'map' && !reduce.matches && !document.hidden
+  if (!animated) {
+    trafficApp?.stop()
+    if (reduce.matches) trafficApp?.canvas.remove()
+    return
+  }
+  if (trafficApp) {
+    if (trafficApp.canvas.parentNode !== scene) scene.prepend(trafficApp.canvas)
+    trafficApp.start()
+    return
+  }
+  if (!window.PIXI || trafficRequested) return
+  trafficRequested = true
   traffic(worldWidth, worldHeight)
     .then((app) => {
       trafficApp = app
-      if (mode === 'map') scene.prepend(app.canvas)
-      else app.stop()
+      app.setNight(document.body.classList.contains('night'))
+      syncTraffic()
     })
     .catch(() => {})
 }
-reduce.onchange = () => {
-  if (reduce.matches) trafficApp?.stop()
-  else if (mode === 'map') trafficApp?.start()
-}
+
+reduce.addEventListener('change', syncTraffic)
+document.addEventListener('visibilitychange', syncTraffic)
 window.addEventListener('load', () =>
   preload(addresses.find((p) => p.id === 'subscriptions') || addresses[0]),
 )

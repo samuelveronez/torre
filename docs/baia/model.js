@@ -108,38 +108,56 @@ export const meanings = {
   soon: 'Prazo próximo',
   waiting: 'Retorno a cobrar',
   review: 'Revisão do Radar',
+  stale: 'Sem prazo há vários dias',
   open: 'Em aberto',
 }
 const order = Object.keys(meanings)
+const salience = ['recente', 'acentuado', 'critico']
+const staleAfter = 14
+
+function daysSince(date, day) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return NaN
+  return (Date.parse(day + 'T00:00:00Z') - Date.parse(date + 'T00:00:00Z')) / 86400000
+}
+
+function alertFor(task, day, tomorrow) {
+  const dueIn = daysSince(task.due, day)
+  if (dueIn > 0) {
+    const level = dueIn >= 8 ? 2 : dueIn >= 3 ? 1 : 0
+    return {
+      kind: 'late',
+      reason: dueIn === 1 ? 'Venceu ontem' : 'Venceu há ' + dueIn + ' dias',
+      severity: salience[level],
+      urgency: dueIn,
+    }
+  }
+  if (task.due && task.due <= tomorrow && Number.isFinite(dueIn)) {
+    return { kind: 'soon', reason: task.due === day ? 'Vence hoje' : 'Vence amanhã', urgency: dueIn }
+  }
+  if (task.waiting) return { kind: 'waiting', reason: meanings.waiting }
+  if (task.review) return { kind: 'review', reason: meanings.review }
+  const age = daysSince(task.createdAt, day)
+  if (!task.due && age >= staleAfter) {
+    return { kind: 'stale', reason: 'Parada há ' + age + ' dias', urgency: age }
+  }
+  return { kind: 'open', reason: meanings.open }
+}
 export function summarize(tasks, day) {
   const groups = new Map()
   const tomorrow = shift(day, 1)
   for (const task of tasks) {
     if (task.done) continue
     const place = address(task.address)
-    let kind = 'open'
-    let reason = meanings.open
-    if (task.due && task.due < day) {
-      kind = 'late'
-      reason = task.due === shift(day, -1) ? 'Venceu ontem' : 'Prazo vencido'
-    } else if (task.due && task.due <= tomorrow) {
-      kind = 'soon'
-      reason = task.due === day ? 'Vence hoje' : 'Vence amanhã'
-    } else if (task.waiting) {
-      kind = 'waiting'
-      reason = meanings.waiting
-    } else if (task.review) {
-      kind = 'review'
-      reason = meanings.review
-    }
-    const item = { ...task, kind, reason }
+    const item = { ...task, ...alertFor(task, day, tomorrow) }
     for (const key of [place.id, place.area, place.district, 'all'].filter(Boolean)) {
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key).push(item)
     }
   }
   for (const items of groups.values()) {
-    items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+    items.sort((a, b) =>
+      order.indexOf(a.kind) - order.indexOf(b.kind) || (b.urgency ?? 0) - (a.urgency ?? 0),
+    )
   }
   return (key) => groups.get(key) || []
 }

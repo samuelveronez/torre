@@ -7,6 +7,7 @@ const symbols = {
   late: '<path d="M12 5v9m0 4v.3" stroke-width="3"/>',
   soon: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
   waiting: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  stale: '<path d="M8 3h8M8 21h8M9 3v4l3 4 3-4V3m-6 18v-4l3-4 3 4v4"/>',
   review: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="m12 12 8-8"/>',
   open: '<circle cx="12" cy="12" r="5" fill="currentColor"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
@@ -49,6 +50,7 @@ export function signal(parent, item) {
   if (!item) return
   const mark = element(parent, 'span', 'sign ' + item.kind)
   mark.append(icon(item.kind))
+  if (item.severity) mark.dataset.severity = item.severity
   mark.title = meanings[item.kind] + ' · ' + item.reason
   return mark
 }

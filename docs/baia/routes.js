@@ -27,7 +27,7 @@ const upper = [
   [155, 393, 63, 393, -40, 393],
 ]
 
-function smooth(v) {
+export function smooth(v) {
   const t = Math.max(0, Math.min(v, 1))
   return t * t * (3 - 2 * t)
 }
@@ -107,5 +107,24 @@ export function stroll(elapsed, distance, speed, pause) {
     stride: offset,
     direction: back ? -1 : 1,
     pace: ramp,
+  }
+}
+
+// Suaviza o aparecimento nos extremos das rotas desenhadas dentro da pintura.
+export function routeOpacity(elapsed, duration, fadeSeconds) {
+  const time = elapsed % duration
+  return smooth(Math.min(time, duration - time) / fadeSeconds)
+}
+
+export function boatPose(elapsed, route) {
+  const { from, to, y, duration } = route
+  const progress = (elapsed % duration) / duration
+  const direction = Math.sign(to - from)
+  return {
+    x: from + progress * (to - from),
+    y: y + Math.sin(progress * Math.PI * 2) * 9 + Math.sin(elapsed * 1.38) * 2,
+    angle: Math.sin(elapsed * 0.94) * 0.038,
+    direction,
+    alpha: routeOpacity(elapsed, duration, 3),
   }
 }
