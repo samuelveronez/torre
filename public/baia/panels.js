@@ -86,8 +86,12 @@ export function editor(item, commit, destinations = [], move, openInTower) {
   finish.focus()
 }
 
-export function directory(groups, tasks, select, reopen, focusPlace, openCorrespondences, locate, day) {
+export function directory(groups, tasks, select, reopen, focusPlace, openCorrespondences, locate, day, savedHistory, summary) {
   panel('Pendências', count(groups('all')) + ' na Baía')
+  if (summary) {
+    element(dialog, 'small', 'bay-summary', summary.personal + ' pessoais · ' + summary.work +
+      ' profissionais · ' + summary.waiting + ' aguardando · ' + summary.radar + ' no Radar')
+  }
   const closed = tasks.filter((t) => t.done)
   const tabs = element(dialog, 'div', 'tabs')
   const search = element(dialog, 'input', 'search')
@@ -107,7 +111,10 @@ export function directory(groups, tasks, select, reopen, focusPlace, openCorresp
   const list = element(dialog, 'div', 'entries')
   const active = button(tabs, 'Abertas', () => show(false))
   const history = button(tabs, 'Histórico (' + closed.length + ')', () => show(true))
-  if (!reopen) history.remove()
+  if (savedHistory) {
+    history.textContent = 'Histórico'
+    history.onclick = savedHistory
+  } else if (!reopen) history.remove()
   if (openCorrespondences && focusPlace !== 'correspondencias') {
     button(tabs, 'Correspondências', () => {
       dialog.close()

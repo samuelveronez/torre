@@ -3,7 +3,8 @@ import { clamp, reduce, geometry as interiorGeometry, coverFrame, animate, gestu
 import { lotAnchor, lotSpot, placeLots, shapeLot, traceLot } from './map-lots.js'
 import { dressRoom, button, element, icon, count, building, territory, facade, desk } from './views.js'
 import { createSound } from './sound.js'
-import { editor, directory, volumes } from './panels.js'
+import { towerEditor, towerHistory, checkSnapshot } from './tower.js'
+import { panel, editor, directory, volumes } from './panels.js'
 import { folderView } from './folders.js'
 import { volumeSizes, volumeAddress, withVolume, applyEdits, isDemo } from './volume.js'
 import { buildReal, catchall, correspondenceTargets, resolveSettings, waitingFolder } from './real.js'
@@ -134,7 +135,9 @@ async function loadSimulation() {
       host.addEventListener('bay-data', event => resolve(event.detail), { once: true })
       host.dispatchEvent(new Event('bay-ready'))
     })
-    return buildSim({})
+    const built = buildSim({ limiteLoteProprio: 1 })
+    checkSnapshot(rawData, built)
+    return built
   }
   if (!sampleMode && fixtureMode !== 'reais') return null
   try {
@@ -468,13 +471,74 @@ function commit(id, done, title) {
 
 function editTask(item) {
   if (integrated) {
-    editor(item, null, [], null, () => {
+    towerEditor(item, rawData, saveInTower, () => {
       window.frameElement?.dispatchEvent(new CustomEvent('bay-open', { detail: item.sourceIndex }))
     })
     return
   }
   const destinations = sim && !item.done ? correspondenceTargets(sim, item.id) : []
   editor(item, commit, destinations, moveCorrespondence)
+}
+
+let saving = false
+function saveInTower(request) {
+  if (!integrated || saving) return
+  saving = true
+  const host = window.frameElement
+  dialog.close()
+  stop()
+  viewport.inert = true
+  $('header').inert = true
+  $('footer').inert = true
+  notice.replaceChildren('Salvando na Torre…')
+  host.addEventListener('bay-result', event => {
+    saving = false
+    viewport.inert = false
+    $('header').inert = false
+    $('footer').inert = false
+    const { data, error, canUndo } = event.detail
+    const previous = place?.id
+    rawData = data
+    try {
+      const built = buildSim({ limiteLoteProprio: 1 })
+      checkSnapshot(rawData, built)
+      sim = built
+    } catch {
+      host.dispatchEvent(new Event('bay-close'))
+      return
+    }
+    useAddresses(sim.addresses)
+    readTasks()
+    place = address(previous)
+    if (!place && mode !== 'map') mode = 'map'
+    if (mode === 'street') street = streetView(place)
+    if (openFolder && !groups(place?.id).some(item => item.folder === openFolder)) openFolder = null
+    render()
+    const messages = {
+      edit: 'Alterações salvas na Torre',
+      complete: 'Tarefa concluída',
+      reopen: 'Tarefa reaberta',
+      move: 'Tarefa movida para ' + request.destination,
+      undo: 'Alteração desfeita',
+    }
+    notice.replaceChildren(error || messages[request.action])
+    if (error && request.title) {
+      button(notice, 'Ver rascunho', () => {
+        panel('Edição não confirmada', 'Confira a tarefa antes de tentar novamente')
+        const draft = element(dialog, 'textarea')
+        draft.readOnly = true
+        draft.rows = 5
+        draft.style.width = '100%'
+        draft.value = [request.title, request.due, { none: 'Sem prioridade', low: 'Baixa', medium: 'Média', high: 'Alta' }[request.priority]].filter(Boolean).join('\n')
+        draft.select()
+      })
+    }
+    if (!error && request.action !== 'edit') sound.cue(request.action === 'complete' || request.action === 'move')
+    if (!error && canUndo) button(notice, 'Desfazer', () => saveInTower({ action: 'undo' }))
+    button(notice, 'Fechar', () => notice.replaceChildren())
+    focus('#notice button')
+  }, { once: true })
+  host.dispatchEvent(new CustomEvent('bay-save', { detail: request }))
 }
 
 function refreshCorrespondences() {
@@ -664,6 +728,8 @@ function controls() {
           locate(p)
         },
         day,
+        integrated ? () => towerHistory(rawData.history, saveInTower) : null,
+        integrated ? rawData.summary : null,
       )
     },
     'primary',
@@ -842,7 +908,7 @@ scene.addEventListener('focusin', (event) => {
   draw()
 })
 window.addEventListener('keydown', (e) => {
-  if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return
+  if (saving || dialog.open || e.ctrlKey || e.metaKey || e.altKey) return
   if (mode === 'map' && e.key.toLowerCase() === 'd') {
     if (!e.repeat) {
       DEBUG_LOTS = !DEBUG_LOTS

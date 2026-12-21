@@ -57,7 +57,7 @@ const plus=(d:Date,n:number)=>{const r=new Date(d);r.setDate(r.getDate()+n);retu
 const today=dateKey(new Date());
 const defaultHours=Array.from({length:7},(_,i)=>({enabled:i>0&&i<6,start:9,end:i===5?17:18}));
 function App({userId,email,account}:{userId:string;email:string;account:React.ReactNode}){
- const {agendaRange,setAgendaRange,tasks,setTasks:writeTasks,theme,setTheme,hours,setHours,setLunch,ready,pending:syncing,error:cloudError,needsRefresh,retry}=useCloudData(userId,defaultHours);
+ const {agendaRange,setAgendaRange,tasks,setTasks:writeTasks,saveBayChange,theme,setTheme,hours,setHours,setLunch,ready,pending:syncing,error:cloudError,needsRefresh,retry}=useCloudData(userId,defaultHours);
  const [bayOpen,setBayOpen]=useState(false);
  const [homeDate,setHomeDate]=useState(new Date());
  const [week,setWeek]=useState(monday(new Date()));const [focus,setFocus]=useState(()=>window.matchMedia('(max-width:767px)').matches?today:'');
@@ -119,6 +119,10 @@ function App({userId,email,account}:{userId:string;email:string;account:React.Re
  </div>
 </>:<SettingsPage features={features} userId={userId} section={settingsSection} onSection={setSettingsSection} theme={theme} onTheme={setTheme} density={density} onDensity={setDensity} agendaRange={agendaRange} onAgendaRange={setAgendaRange} hours={hours} onHours={setHours} onLunch={setLunch} syncing={syncing} labelCounts={Object.fromEntries(features.labels.map(l=>[l.id,tasks.filter(t=>!t.done&&t.labelIds?.includes(l.id)).length]))}/>} </main></AppShell>
  {bayOpen&&<BayMap userId={userId} tasks={tasks} labels={features.labels}
+  onSave={change=>{
+   setUndoEntries(null);
+   return saveBayChange(change);
+  }}
   onClose={()=>setBayOpen(false)}
   onOpen={id=>{
    const task=tasks.find(item=>item.id===id&&!item.done);

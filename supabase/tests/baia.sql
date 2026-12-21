@@ -42,4 +42,31 @@ begin
     raise exception 'Sessão ausente recebeu tarefas';
   end if;
 end $$;
+-- Exercita as mesmas RPCs da interface apenas nas contas fictícias desta transação.
+do $$
+declare
+  task_id_a uuid := '00000000-0000-4000-8000-000000000003';
+  task_id_b uuid := '00000000-0000-4000-8000-000000000004';
+  label_a uuid := '00000000-0000-4000-8000-000000000005';
+begin
+  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+  perform public.torre_set_task_labels(task_id_a, array[]::uuid[]);
+  perform public.torre_save_task(task_id_a, '{"title":"Teste de edição","priority":"high","status":"completed"}',null,'execution');
+  if not exists(select 1 from public.torre_tasks where id=task_id_a and status='completed'
+    and title='Teste de edição' and priority='high' and area='personal' and completed_at is not null) then
+    raise exception 'Conclusão não confirmada';
+  end if;
+  perform public.torre_save_task(task_id_a, '{"status":"todo"}',null,'execution');
+  perform public.torre_set_task_labels(task_id_a,array[label_a]);
+  if not exists(select 1 from public.torre_tasks t join public.torre_task_labels l on l.task_id=t.id
+    where t.id=task_id_a and t.status='todo' and t.title='Teste de edição' and l.label_id=label_a) then
+    raise exception 'Reabertura ou restauração da etiqueta falhou';
+  end if;
+  begin
+    perform public.torre_set_task_labels(task_id_b,array[label_a]);
+    raise exception 'Gravação cruzada aceita';
+  exception when others then
+    if sqlerrm <> 'Tarefa não encontrada' then raise; end if;
+  end;
+end $$;
 rollback;

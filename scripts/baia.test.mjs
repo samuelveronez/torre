@@ -843,3 +843,18 @@ test('a orla aproxima a água e a noite atenua a rua', async () => {
   assert.ok(water[0] > center[0] && water[1] < center[1])
   assert.ok(harborMix(0.84, 2.5, true)[1] < water[1])
 })
+
+test('Torre mantém margens separadas, inclusive com temas compartilhados e nomes parecidos', () => {
+  const tarefas = [
+    row('Exame', 'p', 't', null, 'n', ['Saúde']),
+    row('Contrato', 'w', 'w', null, 'n', ['Saúde']),
+    row('Ação', 'p', 't', null, 'n', ['Saude']),
+    row('Sem assunto', 'p', 't', null, 'n', []),
+  ]
+  const sim = buildReal({ tarefas, strictArea: true }, day, resolveSettings({ limiteLoteProprio: 1 }))
+  assert.equal(new Set(sim.tasks.map(t => t.address)).size, 4)
+  const sides = new Map(sim.addresses.map(a => [a.id, a.area]))
+  for (const task of sim.tasks) {
+    assert.equal(sides.get(task.address), task.sourceIndex === 1 ? 'Profissional' : 'Pessoal')
+  }
+})

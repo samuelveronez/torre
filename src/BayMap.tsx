@@ -3,22 +3,25 @@ import { createPortal } from 'react-dom'
 import { supabase } from '@/supabase'
 import type { Task } from '@/task'
 import type { Label } from '@/features'
-import { bayData } from '@/bayData'
+import { baySnapshot, matchesChange, planBayChange, reverseBayChange, type BayChange, type BayRequest } from '@/bayActions'
 import { isRadarTheme, radarLabelId } from '@/radar/radarModel'
 
 type Props = {
   userId: string
   tasks: Task[]
   labels: Label[]
+  onSave: (change: BayChange) => Promise<{ saved: boolean; tasks: Task[] }>
   onClose: () => void
   onOpen: (id: string) => void
 }
 
-export function BayMap({ userId, tasks, labels, onClose, onOpen }: Props) {
+export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const [status, setStatus] = useState('Carregando a Baía…')
   const [attempt, setAttempt] = useState(0)
+  const source = useRef({ tasks, onSave })
+  source.current = { tasks, onSave }
   const latest = useRef(onOpen)
   latest.current = onOpen
   const leave = useRef(onClose)
@@ -41,17 +44,21 @@ export function BayMap({ userId, tasks, labels, onClose, onOpen }: Props) {
       controller.abort()
     }, 25000)
     async function load() {
+      const tasks = source.current.tasks
       const result = tasks.some(task => !task.done && isRadarTheme(task, radar))
         ? await supabase.from('torre_radar').select('task_id,temperature,next_review_date')
           .eq('user_id', userId).abortSignal(signal)
         : { data: [], error: null }
       if (signal.aborted) return
       if (result.error) throw result.error
-      const { tarefas, ids } = bayData(tasks, labels, result.data ?? [])
+      let current = source.current.tasks
+      let snapshot = baySnapshot(current, labels, result.data ?? [])
+      let undo: BayChange | undefined
+      let saving = false
       const url = new URL('./baia/index.html?dados=torre', document.baseURI)
       node.addEventListener('bay-ready', () => {
         if (node.contentWindow?.location.href !== url.href) return
-        node.dispatchEvent(new CustomEvent('bay-data', { detail: { tarefas } }))
+        node.dispatchEvent(new CustomEvent('bay-data', { detail: snapshot.data }))
       }, { signal })
       node.addEventListener('bay-close', () => leave.current(), { signal })
       node.addEventListener('bay-loaded', () => {
@@ -60,7 +67,43 @@ export function BayMap({ userId, tasks, labels, onClose, onOpen }: Props) {
       }, { signal })
       node.addEventListener('bay-open', event => {
         const index = (event as CustomEvent).detail
-        if (Number.isInteger(index) && ids[index]) latest.current(ids[index])
+        if (!saving && Number.isInteger(index) && snapshot.ids[index]) latest.current(snapshot.ids[index])
+      }, { signal })
+      node.addEventListener('bay-save', async event => {
+        if (saving || node.contentWindow?.location.href !== url.href) return
+        const request = (event as CustomEvent<BayRequest>).detail
+        saving = true
+        let error = ''
+        try {
+          const id = request.action === 'undo' ? undo?.after.id : snapshot.ids[request.index]
+          const task = current.find(item => item.id === id)
+          if (!task || !source.current.tasks.includes(task)) {
+            current = source.current.tasks
+            snapshot = baySnapshot(current, labels, result.data ?? [])
+            undo = undefined
+            throw new Error('A lista mudou na Torre. Confira a tarefa atualizada.')
+          }
+          const change = request.action === 'undo' && undo
+            ? reverseBayChange(task, undo)
+            : planBayChange(task, labels, request)
+          const response = await source.current.onSave(change)
+          if (signal.aborted) return
+          current = response.tasks
+          snapshot = baySnapshot(current, labels, result.data ?? [])
+          const updated = current.find(item => item.id === id)
+          undo = undefined
+          if (!response.saved || !updated || !matchesChange(updated, change.after)) {
+            throw new Error('Não foi possível confirmar a alteração. Confira a tarefa na Torre.')
+          }
+          if (request.action !== 'undo') undo = change
+        } catch (cause) {
+          error = cause instanceof Error ? cause.message : 'Não foi possível salvar.'
+        } finally {
+          saving = false
+          if (!signal.aborted) node.dispatchEvent(new CustomEvent('bay-result', {
+            detail: { data: snapshot.data, error, canUndo: !!undo },
+          }))
+        }
       }, { signal })
       node.src = url.href
     }
@@ -73,7 +116,7 @@ export function BayMap({ userId, tasks, labels, onClose, onOpen }: Props) {
       controller.abort()
       node.removeAttribute('src')
     }
-  }, [userId, tasks, labels, attempt])
+  }, [userId, labels, attempt])
 
   return createPortal(
     <dialog ref={dialog} aria-label="Baía da Torre" onCancel={onClose}

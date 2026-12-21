@@ -2155,3 +2155,46 @@ main:has(.folder-view) .room-plaque {
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 }
+.bay-summary {
+  display: block;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+.tower-fields {
+  display: grid;
+  gap: 13px;
+}
+.tower-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tower-fields :is(label, select, input) {
+  min-width: 0;
+}
+.tower-fields select {
+  display: block;
+  width: 100%;
+  background: #fffefa;
+  color: inherit;
+  font: inherit;
+  padding: 9px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  margin-top: 7px;
+  min-height: 44px;
+}
+.tower-fields .address-choice {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+}
+.tower-fields small { font-weight: 400; }
+#notice {
+  max-width: min(470px, calc(100vw - 2 * var(--gutter)));
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+@media (max-width: 410px) {
+  .tower-pair { grid-template-columns: 1fr; }
+}

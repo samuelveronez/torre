@@ -1,4 +1,4 @@
-// Simulação: dados reais da Torre plotados nos endereços da Baía, sem integração.
+// A simulação e a sessão da Torre usam o mesmo modelo de endereços.
 // O arquivo dados-reais.json é local, ignorado pelo Git e nunca é publicado.
 import { shift } from './model.js'
 import { plan, spriteNames, generic as defaultGeneric } from './layout.js'
@@ -153,7 +153,20 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
     if (!lots.has(id)) lots.set(id, { id, name, area, theme, total: 0 })
     return lots.get(id)
   }
-  for (const owner of owners) lotFor('tema-' + slug(owner.theme), owner.theme, owner.area, owner.theme)
+  // No modo integrado a área da tarefa prevalece, inclusive para etiquetas compartilhadas.
+  function themeLot(theme, side) {
+    const suffix = data.strictArea ? side + '-' + encodeURIComponent(theme) : slug(theme)
+    return lotFor('tema-' + suffix, theme, side, theme)
+  }
+  if (data.strictArea) {
+    for (const side of ['p', 'w']) {
+      for (const saved of savedSlots(areaName[side])) {
+        if (saved?.theme) themeLot(saved.theme, side)
+      }
+    }
+  } else {
+    for (const owner of owners) themeLot(owner.theme, owner.area)
+  }
   for (const [side, { id, name }] of Object.entries(catchall)) {
     if (savedSlots(areaName[side]).some((saved) => saved?.id === id)) lotFor(id, name, side, null)
   }
@@ -170,7 +183,7 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
       row.theme = destination.theme
     } else if (mine.length) {
       const owner = ownerOf.get(mine[0])
-      lot = lots.get('tema-' + slug(owner.theme))
+      lot = themeLot(owner.theme, data.strictArea ? row.area : owner.area)
       row.theme = owner.theme
     } else {
       const fallback = catchall[row.area]
@@ -220,6 +233,7 @@ export function buildReal(data, day, config = resolveSettings(), positions = {},
         due: row.due || null,
         createdAt: row.createdAt || null,
         priority: priorities[row.priority],
+        priorityCode: row.priority,
         person: assigned ? assigned[0].trim() : null,
         waiting,
         temperature: temperatures[row.radar?.[0]] || null,

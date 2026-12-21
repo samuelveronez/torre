@@ -1,5 +1,43 @@
 import assert from 'node:assert/strict';
 const tests=[];
+const {baySnapshot,planBayChange,reverseBayChange}=await import('../../src/bayActions.ts');
+const bayTask={id:'t',title:'Pedido',area:'Pessoal',done:false,priority:'none',due:'',labelIds:[],description:'Preservar'};
+const bayLabels=[
+ {id:'a',name:'Saúde',area:'personal'},{id:'b',name:'Trabalho',area:'professional'},
+ {id:'c',name:'Radar'},{id:'d',name:'Antiga',archived:true},{id:'e',name:'Casa'},
+];
+tests.push({name:'Baía separa concluídas e não envia identificadores ao mapa',run(){
+ const view=baySnapshot([bayTask,{...bayTask,id:'fechada',done:true}],bayLabels,[]);
+ assert.deepEqual(view.ids,['t','fechada']);
+ assert.equal(view.data.history[0].index,1);
+ assert.equal(view.data.history[0].id,undefined);
+ assert.equal(view.data.summary.personal,1);
+ assert.deepEqual(view.data.destinations.map(item=>item.name),['Casa','Saúde','Trabalho']);
+}});
+tests.push({name:'Baía classifica sem apagar vínculos arquivados e recusa Radar, outra área e múltiplos temas',run(){
+ const move=(task,destination)=>planBayChange(task,bayLabels,{action:'move',destination});
+ const change=move({...bayTask,labelIds:['d']},'Saúde');
+ assert.deepEqual(change.after.labelIds,['d','a']);
+ assert.deepEqual(reverseBayChange(change.after,change).after.labelIds,['d']);
+ assert.deepEqual(move(change.after,'Casa').after.labelIds,['d','e']);
+ for(const name of ['Radar','Trabalho','Antiga','Ausente'])assert.throws(()=>move(bayTask,name));
+ assert.throws(()=>move({...bayTask,labelIds:['a','e']},'Saúde'));
+}});
+tests.push({name:'Baía preserva a agenda ao editar, restaura a reserva ao desfazer e rejeita conflitos',run(){
+ const task={...bayTask,at:'2027-05-01T14:00:00Z',reservationKind:'execution'};
+ const edit={action:'edit',title:'Novo',due:'2027-01-02',priority:'medium'};
+ const updated=planBayChange(task,[],edit).after;
+ assert.equal(updated.at,task.at);
+ assert.equal(updated.description,'Preservar');
+ const change=planBayChange(updated,[],{...edit,action:'complete'});
+ assert.equal(change.after.at,undefined);
+ assert.equal(reverseBayChange(change.after,change).after.at,task.at);
+ assert.throws(()=>reverseBayChange({...change.after,title:'Outra edição'},change));
+ assert.throws(()=>planBayChange(task,[],{...edit,due:'2027-02-31'}));
+ assert.throws(()=>planBayChange(task,[],{...edit,title:'   '}));
+ assert.throws(()=>planBayChange({...task,labelIds:['c']},bayLabels,edit));
+ assert.equal(planBayChange(change.after,[],{action:'reopen'}).after.done,false);
+}});
 const {bayData}=await import('../../src/bayData.ts');
 tests.push({name:'Baía usa somente abertas, mantém a origem e não repassa campos privados desnecessários',run(){
  const labels=[{id:'a',name:'Radar'},{id:'b',name:'Antiga',archived:true}];
