@@ -1794,7 +1794,75 @@ dialog .tabs,
 dialog form .actions {
   flex-wrap: wrap;
 }
+.map:not(.compact) .building.free .tag,
+.building.free:is(:focus-visible, :hover) .tag {
+  color: #315d40;
+  border-color: #899969;
+}
+.plot-sign {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  padding: 3px 6px;
+  color: #345b3a;
+  background: #f6efd2;
+  border: 1px solid #826445;
+  border-radius: 3px;
+  box-shadow: 1px 3px 3px #49372355;
+  pointer-events: none;
+}
+.plot-sign::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  width: 3px;
+  height: 8px;
+  background: #785533;
+}
+.overview .plot-sign,
+.compact .plot-sign,
+.building.free:is(:hover, :focus-visible) .plot-sign {
+  display: none;
+}
+.folder-cover {
+  position: absolute;
+  inset: 29% 0 0;
+  border-radius: 4px 4px 9px 9px;
+  border: 1px solid #70462377;
+  background: linear-gradient(165deg, #fff3 0%, #fff0 55%, #55311224), var(--leather, #ce9852);
+  box-shadow: inset 0 2px #fff5, inset 0 -4px #59391229, 0 4px 6px #50241244;
+  transform-origin: center bottom;
+  transition: transform 180ms ease-out;
+}
+.folder-cover::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed #fff6;
+  border-radius: 5px;
+}
+.folder-cover .icon {
+  position: absolute;
+  left: 9%;
+  bottom: 12%;
+  color: #fff3cc;
+  width: min(24%, 28px);
+  height: auto;
+}
+.binder[data-motif=waiting] { --leather: #397574; }
+.binder[data-motif=review] { --leather: #795579; }
+.binder[data-motif=soon] { --leather: #ae583c; }
+.binder[data-motif=envelope] { --leather: #526e86; }
+@media (prefers-reduced-motion: no-preference) {
+  .folder:is(:hover, :focus-visible) .folder-cover {
+    transform: perspective(340px) rotateX(-15deg);
+  }
+}
 .person-initials {
+  overflow: hidden;
   display: inline-grid;
   place-items: center;
   width: 27px;

@@ -3,6 +3,8 @@ import { alignFacade } from './streets.js'
 import { arrange } from './volume.js'
 
 const symbols = {
+  plot: '<path d="m2 14 9-5 11 5-9 6zM12 13V4m0 1q-6-3-7-1 1 5 7 5m0-2q4-6 8-4-1 5-8 6"/>',
+  envelope: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7M3 18l6-7m12 7-6-7"/>',
   speaker: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
   silent: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m17 7-3 7-7 3 3-7zM10 10l4 4"/>',
@@ -106,6 +108,10 @@ export function building(root, place, items, enter, spot, painted) {
     Object.assign(el.style, { backgroundImage: sheet, backgroundPosition: position })
   }
   const label = element(el, 'span', 'tag paper', place.name)
+  if (place.free) {
+    label.prepend(icon('plot'))
+    element(el, 'span', 'plot-sign').append(icon('plot'))
+  }
   const roofOffset = 1 - (place.art?.heightScale ?? 1)
   if (roofOffset) label.style.top = roofOffset * 100 + '%'
   if (items[0] && items[0].kind !== 'open') label.prepend(signal(el, items[0]))
@@ -193,6 +199,10 @@ function folderObject(root, folder, column, openFolder) {
   obj.ariaLabel = ['Pasta ' + folder.name, count(folder.items), describe(folder.top)].join(' · ')
   const binder = element(obj, 'span', 'binder')
   element(binder, 'span', 'sheet')
+  const motif = folder.name === 'Aguardando' ? 'waiting' : folder.name === 'Sem tema' ? 'envelope'
+    : folder.name === 'Com prazo' ? 'soon' : folder.name === 'Radar' ? 'review' : 'compass'
+  binder.dataset.motif = motif
+  element(binder, 'span', 'folder-cover').append(icon(motif))
   element(binder, 'span', 'badge', String(folder.items.length))
   const tag = element(obj, 'span', 'tag paper', folder.name)
   if (folder.top.kind !== 'open') tag.prepend(signal(obj, folder.top))
