@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict';
 const tests=[];
+const {bayData}=await import('../../src/bayData.ts');
+tests.push({name:'Baía usa somente abertas, mantém a origem e não repassa campos privados desnecessários',run(){
+ const labels=[{id:'a',name:'Radar'},{id:'b',name:'Antiga',archived:true}];
+ const task={id:'x',title:'Tema',area:'Pessoal',labelIds:['a','b'],description:'restrita',createdAt:'2026-12-01T02:30:00Z'};
+ const child={...task,id:'z',labelIds:[],radarTaskId:'x',waitingFor:'Lia',situation:'waiting'};
+ const data=bayData([{...task,id:'y',done:true},task,child],labels,[{task_id:'x',temperature:'critico',next_review_date:null}]);
+ assert.deepEqual(data.ids,['x','z']);
+ assert.deepEqual(data.tarefas[0].slice(6),[['Radar'],[],['critico',null],'2026-11-30']);
+ assert.deepEqual(data.tarefas[1].slice(6,9),[[],[['Lia','w']],null]);
+ assert.equal(JSON.stringify(data.tarefas).includes('restrita'),false);
+ assert.deepEqual(bayData([],[],[]),{ids:[],tarefas:[]});
+}});
 globalThis.Deno={test:(name,run)=>tests.push({name,run})};
 for(const file of ['task_view_test','scheduling_test','calendar_test','task_drag_test','label_area_test','painel_model_test','radar_model_test','functional_test'])await import(`./${file}.ts`);
 const {primaryPerson,composePeople}=await import('../../src/task.ts');

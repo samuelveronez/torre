@@ -13,7 +13,7 @@ export function panel(title, context) {
   dialog.showModal()
 }
 
-export function editor(item, commit, destinations = [], move) {
+export function editor(item, commit, destinations = [], move, openInTower) {
   const place = address(item.address)
   panel(item.title, [place.area, place.district, place.name].filter(Boolean).join('  ›  '))
   const info = element(dialog, 'div', 'status ' + item.kind, item.reason)
@@ -41,6 +41,15 @@ export function editor(item, commit, destinations = [], move) {
     if (!value) continue
     element(details, 'dt', '', key)
     element(details, 'dd', '', value)
+  }
+  if (openInTower) {
+    label.remove()
+    form.onsubmit = event => event.preventDefault()
+    button(form, 'Abrir na Torre', () => {
+      dialog.close()
+      openInTower()
+    }, 'primary', 'arrow').focus()
+    return
   }
   let destination
   let moveButton
@@ -98,6 +107,7 @@ export function directory(groups, tasks, select, reopen, focusPlace, openCorresp
   const list = element(dialog, 'div', 'entries')
   const active = button(tabs, 'Abertas', () => show(false))
   const history = button(tabs, 'Histórico (' + closed.length + ')', () => show(true))
+  if (!reopen) history.remove()
   if (openCorrespondences && focusPlace !== 'correspondencias') {
     button(tabs, 'Correspondências', () => {
       dialog.close()

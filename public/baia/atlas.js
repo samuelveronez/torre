@@ -74,7 +74,13 @@ let volume = null
 let volumeEdits = {}
 let openFolder = null
 let folderState = { query: '' }
-const storage = {
+const integrated = new URLSearchParams(location.search).get('dados') === 'torre'
+const memory = new Map()
+const storage = integrated ? {
+  getItem: key => memory.get(key) ?? null,
+  setItem: (key, value) => memory.set(key, value),
+  removeItem: key => memory.delete(key),
+} : {
   getItem: (key) => localStorage.getItem(key),
   setItem: (key, value) => localStorage.setItem(key, value),
   removeItem: (key) => localStorage.removeItem(key),
@@ -115,6 +121,20 @@ const buildSim = (config, reorganize = false) => {
   return built
 }
 async function loadSimulation() {
+  if (integrated) {
+    const host = window.frameElement
+    if (!host) {
+      const link = element(document.body, 'a', 'paper', 'Entrar na Torre para abrir a Baía')
+      link.href = '../'
+      link.style.cssText = 'position:fixed;top:40%;left:50%;transform:translateX(-50%);padding:18px;z-index:99'
+      return null
+    }
+    rawData = await new Promise(resolve => {
+      host.addEventListener('bay-data', event => resolve(event.detail), { once: true })
+      host.dispatchEvent(new Event('bay-ready'))
+    })
+    return buildSim({})
+  }
   if (!sampleMode && fixtureMode !== 'reais') return null
   try {
     const file = sampleMode ? './dados-exemplo.json' : './dados-reais.json'
@@ -132,6 +152,10 @@ async function loadSimulation() {
   }
 }
 let sim = await loadSimulation()
+if (integrated && !sim) {
+  // A rota isolada oferece somente o acesso à Torre, sem carregar a demonstração.
+  await new Promise(() => {})
+}
 if (sim) {
   useAddresses(sim.addresses)
 }
@@ -142,7 +166,7 @@ function readTasks() {
     ? applyEdits(sim.tasks, volumeEdits)
     : withVolume(tasksFrom(state.records, day), volume, day, volumeEdits)
   groups = summarize(tasks, day)
-  $('#warning').hidden = !state.temporary && !sim
+  $('#warning').hidden = integrated || (!state.temporary && !sim)
   $('#warning').classList.toggle('sim', !!sim)
   if (sim) {
     const base = sampleMode
@@ -415,6 +439,7 @@ function step(by) {
 }
 
 function commit(id, done, title) {
+  if (integrated) return
   const demo = isDemo(id)
   const wasDone = demo ? !!tasks.find((t) => t.id === id)?.done : state.records[id].done
   if (demo) volumeEdits = { ...volumeEdits, [id]: { ...volumeEdits[id], done, ...(title ? { title } : {}) } }
@@ -439,6 +464,12 @@ function commit(id, done, title) {
 }
 
 function editTask(item) {
+  if (integrated) {
+    editor(item, null, [], null, () => {
+      window.frameElement?.dispatchEvent(new CustomEvent('bay-open', { detail: item.sourceIndex }))
+    })
+    return
+  }
   const destinations = sim && !item.done ? correspondenceTargets(sim, item.id) : []
   editor(item, commit, destinations, moveCorrespondence)
 }
@@ -559,17 +590,20 @@ function toggleControls() {
 
 function controls() {
   for (const el of [nav, route, tools, foot]) el.replaceChildren()
+  const exit = integrated && mode === 'map'
   const home = button(
     nav,
-    'Baía',
+    exit ? 'Torre' : 'Baía',
     () => {
+      if (exit) return window.frameElement.dispatchEvent(new Event('bay-close'))
       if (mode === 'map') travel(overview())
       else switchScene('map', mapOrigin)
     },
     'brand',
-    'compass',
+    exit ? 'back' : 'compass',
   )
-  home.title = mode === 'map' ? 'Visão geral' : 'Voltar ao mapa'
+  home.title = exit ? 'Voltar à Torre' : mode === 'map' ? 'Visão geral' : 'Voltar ao mapa'
+  if (exit) home.ariaLabel = home.title
   if (mode === 'map') {
     element(nav, 'span', 'crumb', 'Finanças').id = 'district'
     button(route, 'Visão geral', () => travel(overview()))
@@ -611,7 +645,7 @@ function controls() {
   ).id = 'light'
   sound.mount(tools, mode)
   if (!sim) volumeButton()
-  else if (mode === 'map') settingsButton()
+  else if (!integrated && mode === 'map') settingsButton()
   button(
     tools,
     'Pendências',
@@ -619,7 +653,7 @@ function controls() {
       stop()
       const correspondence = sim && address(catchall.p.id)
       directory(
-        groups, tasks, openTask, commit, mode === 'map' ? null : place.id,
+        groups, tasks, openTask, integrated ? null : commit, mode === 'map' ? null : place.id,
         correspondence ? () => enter(correspondence, '#list') : null,
         (p) => {
           if (mode !== 'map') switchScene('map', '#list')
@@ -840,6 +874,7 @@ const asked = new URLSearchParams(location.search).get('volume')
 if (!sim && asked !== null && volumeSizes.includes(Number(asked))) volume = Number(asked)
 readTasks()
 render()
+if (integrated) window.frameElement.dispatchEvent(new Event('bay-loaded'))
 if (volume !== null) enter(address(volumeAddress), '#volume')
 setInterval(() => {
   light()
