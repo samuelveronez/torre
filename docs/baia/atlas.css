@@ -2314,3 +2314,150 @@ h2 .contact-avatar {
     padding-inline: 9px;
   }
 }
+
+.bridge-balance, .route-progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 10px 0 16px;
+  border: 0;
+  border-radius: 10px;
+  accent-color: var(--sea);
+  overflow: hidden;
+}
+.bridge-balance {
+  background: #79537f;
+}
+.bridge-balance[hidden] {
+  display: none;
+}
+.bridge-balance span {
+  display: block;
+  height: 100%;
+  background: #196865;
+}
+.bridge-pin {
+  position: absolute;
+  z-index: 4;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--sea);
+  border: 2px solid #ffefc6;
+  box-shadow: var(--shadow);
+  color: #ffefc6;
+}
+.bridge-pin:hover, .bridge-pin:focus-visible {
+  background: #783f28;
+}
+.map-clear .bridge-pin {
+  display: none;
+}
+.quiet-city :is(.tram, .quay-walker, .quay-walker canvas) {
+  animation-play-state: paused;
+}
+.gentle-city .tram {
+  animation-duration: 36s;
+}
+.gentle-city .quay-walker {
+  animation-duration: 60s;
+}
+.gentle-city .quay-walker canvas {
+  animation-duration: 1.8s;
+}
+.day-return {
+  display: flex;
+  position: absolute;
+  left: 0;
+  border-radius: 12px;
+}
+body:has(#notice:not(:empty)) .day-return {
+  display: none;
+}
+main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background: linear-gradient(155deg, #ffb153, #dc6c55 48%, #76437d);
+  opacity: var(--dusk, 0);
+  transition: opacity 3s linear;
+}
+main {
+  transition: filter 2s ease;
+}
+.bay-beacon, .building .mail-arrival {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+}
+.bay-beacon {
+  bottom: 15%;
+  width: 12%;
+  aspect-ratio: 1.45;
+  border-radius: 50%;
+  background: #ffe394;
+  box-shadow: 0 0 6px 2px #ffd16c, 0 0 15px 4px #ffac45;
+  opacity: 0.12;
+}
+.bay-beacon.urgent {
+  background: #ffb17e;
+  box-shadow: 0 0 6px 2px #ea723d, 0 0 13px 5px #ff9345;
+  opacity: 0.46;
+}
+.night .bay-beacon {
+  opacity: 0.92;
+}
+.building .mail-arrival {
+  top: 16%;
+  width: 30px;
+  height: 24px;
+  background: #fff2cd;
+  border-radius: 4px;
+  color: #145759;
+  box-shadow: var(--shadow);
+  animation: mail-in 2.7s ease both;
+}
+@keyframes mail-in {
+  0% { opacity: 0; transform: translate(-75px, -65px) rotate(-20deg); }
+  32%, 68% { opacity: 1; transform: translate(-50%, -6px) rotate(6deg); }
+  100% { opacity: 0; transform: translate(-50%, 18px) scale(.45); }
+}
+.completion-seal {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 62px;
+  height: 62px;
+  background: #175955;
+  color: #ffedb2;
+  border: 4px double currentColor;
+  box-shadow: var(--shadow);
+  z-index: 50;
+  pointer-events: none;
+}
+.completion-seal svg {
+  width: 32px;
+  height: 32px;
+}
+.quiet-city .mail-arrival, .map-clear .mail-arrival, .map-clear .bay-beacon {
+  display: none;
+}
+@media (max-width: 900px) {
+  .day-return {
+    bottom: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main, main::before {
+    transition: none;
+  }
+  .building .mail-arrival {
+    display: none;
+  }
+}

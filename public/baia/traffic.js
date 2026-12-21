@@ -120,6 +120,17 @@ export async function traffic(width, height) {
     return { figure, textures, from, to, y, speed, pause, phase }
   })
 
+  engine.setActivity = (lots, intensity) => {
+    engine.ticker.speed = intensity < 1 ? 0.7 : 1
+    for (const person of people) {
+      const middle = (person.from + person.to) / 2
+      const nearby = lots.filter(lot => Math.abs(lot.x - middle) < 135 && Math.abs(lot.y - person.y) < 110)
+      const load = nearby.reduce((sum, lot) => sum + lot.count, 0)
+      person.figure.visible = !!load || (intensity === 1 && person.phase % 2 === 0)
+      person.activity = 0.8 + Math.min(0.45, load * 0.06)
+    }
+  }
+
   const sail = new PIXI.Texture({
     source: sheet.source,
     frame: new PIXI.Rectangle(
@@ -181,8 +192,8 @@ export async function traffic(width, height) {
         glow.alpha = car.alpha * 0.48
       }
     }
-    for (const { figure, textures, from, to, y, speed, pause, phase } of people) {
-      const { offset, stride, pace, direction } = stroll(time + phase, to - from, speed, pause)
+    for (const { figure, textures, from, to, y, speed, pause, phase, activity = 1 } of people) {
+      const { offset, stride, pace, direction } = stroll(time * activity + phase, to - from, speed, pause)
       figure.position.set(from + offset, y + Math.sin(offset / 22) * 1.2)
       figure.scale.x = direction * Math.abs(figure.scale.x)
       const index = pace < 0.2 ? frameCount : Math.floor((stride / 11) * frameCount) % frameCount

@@ -154,9 +154,12 @@ export function createSound(storage) {
 
   document.addEventListener('visibilitychange', sync)
   return {
-    environment(y, zoom, dark) {
+    environment(y, zoom, dark, x = 0.5) {
       const next = harborMix(y, zoom, dark)
-      if (night === dark && Math.abs(next[0] - harbor[0]) < 0.008) return
+      const district = Math.min(1, Math.max(-1, (x - 0.45) * 4)) * Math.min(1, Math.max(0, zoom - 1))
+      next[1] *= 1 + district * 0.42
+      next[0] *= 1 - district * 0.14
+      if (night === dark && next.every((value, i) => Math.abs(value - harbor[i]) < 0.004)) return
       night = dark
       harbor = next
       mix()

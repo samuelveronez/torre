@@ -1,3 +1,4 @@
+import { bridgeGroups, remainingStops } from './journey.js'
 import { portrait } from './folders.js'
 import { panel } from './panels.js'
 import { button, element, icon } from './views.js'
@@ -34,14 +35,12 @@ function row(root, label, detail, action) {
   return item
 }
 
-export function createPlanner({ items, open, locate, visit }) {
-  const skipped = new Set()
-  let routeDay = ''
+export function createPlanner({ session, changeMotion, items, open, locate, visit }) {
   let current
   const byIndex = () => new Map(items().map(item => [item.sourceIndex, item]))
   const taskRow = (root, task) => {
     const reason = task.waiting && task.followUp ? 'Retorno em ' + shortDate(task.followUp) : task.reason
-    row(root, task.title, address(task.address).name + ' · ' + reason, () => {
+    row(root, task.title, [address(task.address).name, task.person, reason].filter(Boolean).join(' · '), () => {
       dialog.close()
       open(task)
     })
@@ -130,23 +129,11 @@ export function createPlanner({ items, open, locate, visit }) {
     button(dialog, 'Todas as pessoas', people, 'planner-back', 'back')
   }
 
-  function schedule(agenda, index) {
-    if (!agenda.entries.length) note('Nenhum compromisso ou reserva.')
-    agenda.entries.forEach((entry, i) => {
-      const task = index.get(entry.index)
-      const line = row(dialog, entry.title, entry.time, task ? () => {
-        dialog.close()
-        open(task)
-      } : null)
-      if (i === agenda.next) line.classList.add('next-event')
-    })
-  }
-
   function ending() {
     const plan = context('day')
     const index = byIndex()
     show('Encerrar o dia', shortDate(plan.day) + ' · Revisão')
-    note(plan.completed.length + ' concluídas hoje · ' + plan.received + ' retornos registrados nesta visita')
+    note(plan.completed.length + ' concluídas hoje · ' + plan.received + ' retornos registrados nesta sessão hoje')
     for (const name of plan.completed) row(dialog, name, 'Concluída')
     const remaining = plan.queue.filter(id => !plan.review.includes(id))
     title('Pendências do dia · ' + remaining.length)
@@ -156,9 +143,68 @@ export function createPlanner({ items, open, locate, visit }) {
     if (!plan.review.length) note('Nenhuma revisão pendente.')
     for (const id of plan.review) taskRow(dialog, index.get(id))
     title('Amanhã')
-    schedule(plan.tomorrow, index)
+    if (!plan.tomorrowDue.length) note('Nenhum prazo ou retorno previsto.')
     for (const id of plan.tomorrowDue) taskRow(dialog, index.get(id))
     button(dialog, 'Voltar ao dia', today, 'planner-back', 'back')
+  }
+
+  function bridge() {
+    const plan = context('day')
+    const tasks = items()
+    const groups = bridgeGroups(tasks, plan, task => address(task.address).area)
+    const index = byIndex()
+    show('Central da ponte', 'Visão geral · ' + shortDate(plan.day))
+    const total = tasks.length
+    const share = total ? Math.round(groups.personal.length * 100 / total) : 0
+    note(total ? total + ' em aberto · ' + share + '% pessoal e ' + (100 - share) + '% profissional' : 'Nenhuma tarefa em aberto.')
+    const balance = element(dialog, 'div', 'bridge-balance')
+    balance.hidden = !total
+    element(balance, 'span').style.width = share + '%'
+    const stats = element(dialog, 'div', 'day-stats')
+    const results = element(dialog, 'div', 'day-results')
+    function section(label, list, description) {
+      const tile = button(stats, '', () => {
+        for (const option of stats.children) option.ariaPressed = String(option === tile)
+        results.replaceChildren()
+        element(results, 'small', 'planner-note', description)
+        for (const task of list) taskRow(results, task)
+        if (!list.length) element(results, 'small', 'planner-note', 'Nada nesta categoria.')
+      })
+      element(tile, 'strong', '', String(list.length))
+      element(tile, 'span', '', label)
+    }
+    section('Pessoal', groups.personal, 'Margem esquerda')
+    section('Profissional', groups.work, 'Margem direita')
+    section('Atenção', groups.critical, 'Atrasos, cobranças e revisões pendentes')
+    section('Aguardando', groups.waiting, 'Retornos em aberto')
+    section('Radar', groups.radar, 'Projetos em acompanhamento')
+    section('Semana', plan.week.map(id => index.get(id)), 'Prazos e retornos até domingo, ' + shortDate(plan.weekEnd) + ', incluindo atrasos.')
+    note(plan.weekCompleted + ' tarefas concluídas desde segunda-feira.')
+    const actions = element(dialog, 'div', 'actions planner-end')
+    button(actions, 'Meu dia', today, 'primary', 'sun')
+    button(actions, 'Pessoas', people, 'secondary')
+    button(actions, 'Revisar o dia', ending, 'secondary')
+    title('Movimento da cidade')
+    const modes = element(dialog, 'div', 'tabs planner-tabs')
+    for (const [label, value] of [['Parado', 0], ['Suave', 0.5], ['Normal', 1]]) {
+      const option = button(modes, label, () => {
+        changeMotion(value)
+        for (const child of modes.children) child.ariaPressed = String(child === option)
+      })
+      option.ariaPressed = String(value === (session.motion ?? 1))
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) note('O dispositivo está com movimento reduzido.')
+  }
+
+  function progress(plan) {
+    const done = plan.completed.length
+    const total = done + plan.queue.length
+    const summary = note(done + ' concluídas hoje · ' + plan.queue.length + ' na rota')
+    if (!total) return
+    const meter = element(dialog, 'progress', 'route-progress')
+    meter.max = total
+    meter.value = done
+    meter.ariaLabel = summary.textContent
   }
 
   function today() {
@@ -180,31 +226,33 @@ export function createPlanner({ items, open, locate, visit }) {
       element(tile, 'strong', '', String(ids.length))
       element(tile, 'span', '', label)
     }
-    const start = button(dialog, 'Começar meu dia', () => {
-      skipped.clear()
+    progress(plan)
+    const paused = session.route?.day === plan.day
+    const stops = remainingStops(plan, session.route)
+    const resume = paused && stops.remaining > 0
+    const start = button(dialog, resume ? 'Retomar rota' : 'Começar meu dia', () => {
+      if (!resume) session.route = undefined
       next()
     }, 'primary day-start', 'compass')
     start.disabled = !plan.queue.length
-    note(plan.queue.length ? plan.queue.length + ' tarefas na rota, incluindo foco e reservas.' : 'Nenhuma pendência para hoje.')
-    title('Agenda')
-    if (plan.stale) note('A sincronização da agenda está desatualizada.')
-    const minutes = plan.agenda.available
-    if (minutes === null) note('Sem jornada configurada hoje.')
-    else if (!minutes) note('Sem tempo livre no restante da jornada.')
-    else note(Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'min livres no restante da jornada.')
-    const nextEvent = plan.agenda.entries[plan.agenda.next]
-    if (nextEvent) note('Próximo · ' + nextEvent.time + ' · ' + nextEvent.title)
-    schedule(plan.agenda, index)
+    if (resume) {
+      note('Próxima parada · ' + index.get(stops.next).title)
+      button(dialog, 'Reiniciar rota', () => {
+        session.route = undefined
+        next()
+      }, 'secondary')
+    }
+    if (stops.deferred) note(stops.deferred + ' deixadas para depois nesta rota.')
+    if (!plan.queue.length) note('Nenhuma pendência para hoje.')
     const actions = element(dialog, 'div', 'actions planner-end')
-    button(actions, 'Agenda semanal', () => navigate('week'), 'secondary')
+    button(actions, 'Central da ponte', bridge, 'secondary')
     button(actions, 'Encerrar o dia', ending, 'secondary')
   }
 
   function next() {
     const plan = context('day')
-    if (plan.day !== routeDay) skipped.clear()
-    routeDay = plan.day
-    const id = plan.queue.find(index => !skipped.has(plan.tokens[index]))
+    const id = remainingStops(plan, session.route).next
+    if (session.route?.day !== plan.day) session.route = { day: plan.day, skipped: [] }
     if (id === undefined) {
       current = undefined
       show('Fim da rota', 'Meu dia')
@@ -214,6 +262,7 @@ export function createPlanner({ items, open, locate, visit }) {
     }
     dialog.close()
     current = plan.tokens[id]
+    session.route.current = current
     visit(byIndex().get(id))
   }
 
@@ -228,20 +277,38 @@ export function createPlanner({ items, open, locate, visit }) {
       if (!dialog.open && bar.isConnected && !document.querySelector('#notice')?.textContent) current = undefined
     }, { once: true })
     button(bar, 'Deixar para depois', () => {
-      skipped.add(current)
+      session.route.skipped.push(current)
+      session.route.current = undefined
       bar.remove()
       next()
     }, 'secondary')
-    button(bar, 'Sair da rota', today)
+    button(bar, 'Pausar rota', today)
   }
 
   function afterSave(notice, request) {
     if (current === undefined) return
     if (request.action === 'reopen') return
-    if (request.action !== 'undo') skipped.add(current)
-    else skipped.delete(current)
+    if (request.action === 'undo') {
+      session.route.skipped = session.route.skipped.filter(token => token !== current)
+      session.route.current = current
+    } else {
+      session.route.skipped.push(current)
+      session.route.current = undefined
+    }
     button(notice, 'Próxima parada', next)
   }
 
-  return { people, today, routeOptions, afterSave }
+  function mail(node, pending) {
+    const plan = context('day')
+    const tokens = pending.map(task => plan.tokens[task.sourceIndex])
+    const arrived = tokens.some(token => !session.mail?.includes(token))
+    session.mail = tokens
+    if (!arrived) return
+    const letter = icon('envelope')
+    letter.classList.add('mail-arrival')
+    node.append(letter)
+    setTimeout(() => letter.remove(), 2800)
+  }
+
+  return { people, today, bridge, routeOptions, afterSave, mail }
 }

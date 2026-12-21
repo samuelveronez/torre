@@ -3,6 +3,7 @@ import { clamp, reduce, geometry as interiorGeometry, coverFrame, animate, gestu
 import { lotAnchor, lotSpot, placeLots, shapeLot, traceLot } from './map-lots.js'
 import { dressRoom, button, element, icon, count, building, territory, facade, desk } from './views.js'
 import { createSound } from './sound.js'
+import { twilight } from './journey.js'
 import { createPlanner } from './planner.js'
 import { towerEditor, towerHistory, checkSnapshot } from './tower.js'
 import { panel, editor, directory, volumes } from './panels.js'
@@ -78,6 +79,7 @@ let volumeEdits = {}
 let openFolder = null
 let folderState = { query: '' }
 const integrated = new URLSearchParams(location.search).get('dados') === 'torre'
+let session = {}
 const memory = new Map()
 const storage = integrated ? {
   getItem: key => memory.get(key) ?? null,
@@ -133,6 +135,7 @@ async function loadSimulation() {
       return null
     }
     rawData = await new Promise(resolve => {
+      host.addEventListener('bay-session', event => { session = event.detail }, { once: true })
       host.addEventListener('bay-data', event => resolve(event.detail), { once: true })
       host.dispatchEvent(new Event('bay-ready'))
     })
@@ -192,7 +195,34 @@ const target = (id) => '[data-place="' + id + '"]'
 const object = (id) => '[data-task="' + id + '"]'
 const current = () => (mode === 'map' ? map : mode === 'street' ? street : room)
 
+function remember() {
+  if (!integrated) return
+  session.location = {
+    mode, map: { ...map }, street: street && { ...street }, room: { ...room },
+    id: place?.id, name: place?.name, area: place?.area, openFolder, lighting, selected,
+  }
+}
+
+function restoreLocation() {
+  const saved = session.location
+  if (!saved) return
+  map = saved.map
+  lighting = saved.lighting
+  selected = saved.selected
+  if (saved.mode === 'map') return
+  const candidate = address(saved.id)
+  if (!candidate || candidate.name !== saved.name || candidate.area !== saved.area) return
+  place = candidate
+  mode = saved.mode
+  room = saved.room
+  street = saved.street || streetView(place)
+  streetAnchor = geometry('street', street).x
+  mapOrigin = streetOrigin = target(place.id)
+  openFolder = saved.openFolder
+}
+
 function draw() {
+  remember()
   const frame = geometry(mode, current())
   Object.assign(scene.style, {
     width: frame.width + 'px',
@@ -207,7 +237,7 @@ function draw() {
     }
   }
   if (mode !== 'map') return
-  sound.environment(frame.y, map.zoom, document.body.classList.contains('night'))
+  sound.environment(frame.y, map.zoom, document.body.classList.contains('night'), frame.x)
   const wide = map.zoom < 1.12
   document.body.classList.toggle('overview', wide)
   scene.classList.toggle('compact', frame.width < 2450)
@@ -328,6 +358,7 @@ function district(area) {
   travel(
     { x: districtX(area), y: mapData.zones[area ?? 'Ponte'].y, zoom },
     () => {
+      if (!area && planner && !dialog.open) planner.bridge()
       if (area) {
         const main = groups(area)[0]?.address || addresses.find((p) => p.area === area).id
         const targetNode = $(target(main))
@@ -448,6 +479,20 @@ function step(by) {
   switchScene('street', target(next.id))
 }
 
+function celebrate() {
+  if (reduce.matches || session.motion === 0) return
+  const seal = element(document.body, 'span', 'completion-seal')
+  seal.ariaHidden = 'true'
+  seal.append(icon('check'))
+  const animation = seal.animate([
+    { opacity: 0, transform: 'translate(-50%, 12px) scale(.65) rotate(-14deg)' },
+    { opacity: 1, transform: 'translate(-50%, 0) scale(1)', offset: 0.24 },
+    { opacity: 1, transform: 'translate(-50%, -5px)', offset: 0.68 },
+    { opacity: 0, transform: 'translate(-50%, -22px)' },
+  ], { duration: 1100, easing: 'ease-out' })
+  animation.onfinish = () => seal.remove()
+}
+
 function commit(id, done, title) {
   if (integrated) return
   const demo = isDemo(id)
@@ -460,6 +505,7 @@ function commit(id, done, title) {
   else if (id === undo) undo = null
   render()
   notice.replaceChildren()
+  if (done && !wasDone) celebrate()
   notice.append(
     icon('check'),
     done ? 'Tarefa concluída' : wasDone ? 'Tarefa reaberta' : 'Alterações salvas',
@@ -486,9 +532,17 @@ function editTask(item) {
 }
 
 const planner = integrated ? createPlanner({
+  session,
+  changeMotion(value) {
+    session.motion = value
+    syncTraffic()
+  },
   items: () => groups('all'),
   open: item => openTask(address(item.address), item),
-  locate,
+  locate(destination) {
+    if (mode !== 'map') switchScene('map', '#list')
+    locate(destination)
+  },
   visit(item) {
     notice.replaceChildren()
     if (mode !== 'map') switchScene('map', '#list')
@@ -562,6 +616,7 @@ function saveInTower(request) {
         draft.select()
       })
     }
+    if (!error && request.action === 'complete') celebrate()
     if (!error && request.action !== 'edit') sound.cue(request.action === 'complete' || request.action === 'move')
     if (!error && canUndo) button(notice, 'Desfazer', () => saveInTower({ action: 'undo' }))
     if (!error) planner.afterSave(notice, request)
@@ -609,11 +664,13 @@ function moveCorrespondence(id, destination, title) {
 }
 
 function light() {
-  const hour = new Date().getHours()
+  const now = new Date()
+  const hour = now.getHours() + now.getMinutes() / 60
+  document.body.style.setProperty('--dusk', lighting ? 0 : twilight(hour) * 0.26)
   const night = lighting === 2 || (!lighting && (hour < 6 || hour >= 18))
   document.body.classList.toggle('night', night)
   trafficApp?.setNight(night)
-  sound.environment(map.y, map.zoom, night)
+  sound.environment(map.y, map.zoom, night, map.x)
   const toggle = $('#light')
   const label = ['Auto', 'Dia', 'Noite'][lighting]
   toggle.replaceChildren(icon(['auto', 'sun', 'moon'][lighting]), label)
@@ -706,7 +763,7 @@ function controls() {
     element(nav, 'span', 'crumb', 'Finanças').id = 'district'
     button(route, 'Visão geral', () => travel(overview()))
     button(route, 'Pessoal', () => district('Pessoal'))
-    button(route, 'Ponte', () => district(null))
+    button(route, 'Ponte', () => district(null)).title = planner ? 'Central da ponte' : 'Ponte'
     button(route, 'Profissional', () => district('Profissional'))
     if (addresses.some((place) => !place.free && place.slot?.startsWith('norte:'))) button(route, 'Norte', northernDistrict).id = 'northRoute'
     const scale = element(foot, 'div', 'paper scale')
@@ -731,6 +788,11 @@ function controls() {
     button(nav, place.area, () => switchScene('map', mapOrigin), 'crumb area')
     if (place.district) element(nav, 'span', 'crumb district', place.district)
     element(nav, 'strong', 'crumb', place.name)
+    if (planner) {
+      const shortcuts = element(foot, 'div', 'paper day-return')
+      button(shortcuts, 'Meu dia', planner.today, '', 'sun')
+      button(shortcuts, 'Torre', () => window.frameElement.dispatchEvent(new Event('bay-close')), '', 'back').ariaLabel = 'Voltar à Torre'
+    }
     const bar = element(foot, 'div', 'paper travel')
     button(bar, '', () => step(-1), '', 'back').ariaLabel = 'Anterior'
     if (mode === 'street') {
@@ -747,6 +809,7 @@ function controls() {
     '',
     () => {
       lighting = (lighting + 1) % 3
+      remember()
       light()
     },
     'light',
@@ -785,6 +848,12 @@ function mapScene() {
     const lot = mapLots.get(place.id)
     const spot = lotSpot(lot, anchorRule)
     const node = building(scene, place, groups(place.id), approach, spot, lot.painted)
+    const pending = groups(place.id)
+    if (place.id === catchall.p.id && planner) planner.mail(node, pending)
+    if (pending.length) {
+      const urgent = pending.some(task => task.kind === 'late' || task.temperature === 'Crítico')
+      element(node, 'span', urgent ? 'bay-beacon urgent' : 'bay-beacon').ariaHidden = 'true'
+    }
     if (lot.outline) {
       node.style.transform = 'translate(-' + spot.anchorX + '%, -' + spot.anchorY + '%)'
       node.classList.add('diagonal')
@@ -792,6 +861,12 @@ function mapScene() {
     }
   }
 
+  if (planner) {
+    const bridge = button(scene, '', () => district(null), 'bridge-pin', 'compass')
+    bridge.ariaLabel = bridge.title = 'Abrir central da ponte'
+    bridge.style.left = mapData.zones.Ponte.x * 100 + '%'
+    bridge.style.top = mapData.zones.Ponte.y * 100 + '%'
+  }
   if (DEBUG_LOTS) drawLots()
   const labels = element(document.body, 'div', 'territories')
   for (const area of ['Pessoal', 'Profissional']) {
@@ -841,6 +916,7 @@ function showFolder() {
   $('.folder-view')?.remove()
   const items = openFolder ? groups(place.id).filter((t) => t.folder === openFolder) : []
   if (!items.length) openFolder = null
+  remember()
   table.classList.toggle('pile-open', !!openFolder)
   if (!openFolder) return
   const actions = { close: closeFolder, open: openDocument, groupByPerson: !!sim && openFolder === waitingFolder }
@@ -857,6 +933,7 @@ function chooseFolder(name) {
 function closeFolder() {
   const name = openFolder
   openFolder = null
+  remember()
   $('.folder-view')?.remove()
   table.classList.remove('pile-open')
   focus('[data-folder="' + name + '"]')
@@ -991,6 +1068,8 @@ window.addEventListener('resize', () => {
 const asked = new URLSearchParams(location.search).get('volume')
 if (!sim && asked !== null && volumeSizes.includes(Number(asked))) volume = Number(asked)
 readTasks()
+mapLots = placeLots(addresses, mapData)
+restoreLocation()
 render()
 if (integrated) window.frameElement.dispatchEvent(new Event('bay-loaded'))
 if (volume !== null) enter(address(volumeAddress), '#volume')
@@ -1002,14 +1081,22 @@ setInterval(() => {
   }
 }, 60000)
 function syncTraffic() {
-  const animated = mode === 'map' && !reduce.matches && !document.hidden
+  const intensity = session.motion ?? 1
+  document.body.classList.toggle('gentle-city', intensity === 0.5)
+  document.body.classList.toggle('quiet-city', !intensity || reduce.matches)
+  const animated = mode === 'map' && intensity && !reduce.matches && !document.hidden
   if (!animated) {
     trafficApp?.stop()
-    if (reduce.matches) trafficApp?.canvas.remove()
+    if (reduce.matches || !intensity) trafficApp?.canvas.remove()
     return
   }
   if (trafficApp) {
     if (trafficApp.canvas.parentNode !== scene) scene.prepend(trafficApp.canvas)
+    const activity = addresses.filter(p => groups(p.id).length).map(p => {
+      const anchor = lotAnchor(mapLots.get(p.id), anchorRule)
+      return { x: anchor.x * worldWidth, y: anchor.y * worldHeight, count: groups(p.id).length }
+    })
+    trafficApp.setActivity(activity, intensity)
     trafficApp.start()
     return
   }

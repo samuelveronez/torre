@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 const tests=[];
 const {baySnapshot,planBayChange,reverseBayChange}=await import('../../src/bayActions.ts');
 const bayTask={id:'t',title:'Pedido',area:'Pessoal',done:false,priority:'none',due:'',labelIds:[],description:'Preservar'};
-const {contactsFor,dailyPlan,freeMinutes}=await import('../../src/bayPlanner.ts');
+const {contactsFor,dailyPlan,dailyRoute,freeMinutes}=await import('../../src/bayPlanner.ts');
 tests.push({name:'Baía vincula contatos antigos e preserva homônimos com identificador',run(){
  const list=contactsFor([
   {...bayTask,situation:'waiting',waitingFor:' lia '},
@@ -34,6 +34,12 @@ tests.push({name:'Baía desconta horários sobrepostos uma vez e protege agendas
  const plan=dailyPlan([{...bayTask,due:'2026-12-20'},{...bayTask,id:'r'},{...bayTask,id:'d',done:true,completedAt:now.toISOString()}],
   [{task_id:'r',temperature:'critico'}],context,now,()=>1);
  assert.deepEqual(plan.queue,[0,1]);
+ assert.equal(plan.weekEnd,'2026-12-27');
+ assert.equal(plan.weekCompleted,1);
+ const route=dailyRoute([bayTask],[],now,()=>1);
+ assert.equal('agenda' in route,false);
+ assert.equal('tomorrow' in route,false);
+ assert.deepEqual(plan.week,[0]);
  assert.deepEqual(plan.completed,['Pedido']);
  assert.equal(plan.agenda.available,420);
  assert.deepEqual(plan.agenda.entries.map(e=>e.title),['Ocupado']);

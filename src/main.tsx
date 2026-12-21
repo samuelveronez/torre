@@ -1,4 +1,4 @@
-import {BayMap} from '@/BayMap';
+import {BayMap,createBaySession} from '@/BayMap';
 import {Notification} from './components/Notification';
 import {supabase} from './supabase';
 import {SettingsPage} from './settings/SettingsPage';
@@ -12,7 +12,7 @@ import {labelMatchesArea} from './labelArea';
 import {Conversations} from './Conversations';
 import {PriorityContext,InlinePriority} from './InlinePriority';
 import {priorities,type Priority} from './priority';
-import React, {useEffect,useRef,useState} from 'react';
+import React, {useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import './style.css';
 import './ux.css';
@@ -58,6 +58,7 @@ const today=dateKey(new Date());
 const defaultHours=Array.from({length:7},(_,i)=>({enabled:i>0&&i<6,start:9,end:i===5?17:18}));
 function App({userId,email,account}:{userId:string;email:string;account:React.ReactNode}){
  const {agendaRange,setAgendaRange,tasks,setTasks:writeTasks,saveBayChange,theme,setTheme,hours,setHours,setLunch,ready,pending:syncing,error:cloudError,needsRefresh,retry}=useCloudData(userId,defaultHours);
+ const baySession=useMemo(()=>createBaySession(),[userId]);
  const [bayOpen,setBayOpen]=useState(false);
  const [bayPerson,setBayPerson]=useState('');
  const [homeDate,setHomeDate]=useState(new Date());
@@ -122,8 +123,8 @@ function App({userId,email,account}:{userId:string;email:string;account:React.Re
   <WeekPlanner sheet={{phone,open:sideOpen,onOpen:()=>setSideOpen(true),onClose:()=>setSideOpen(false)}} proposalId={agentProposal} autoOpenKey={plannerKey} tasks={pending} week={week} features={features} onPreview={setPreview} onApplied={()=>{setAgentProposal('');retry();}}>{selection=><WeekUnscheduled tasks={pending} today={today} selection={selection} limit={limit} onLimit={setLimit} dragId={dragId} onDragEnd={()=>{dragId.current='';setDrag(null);}} onOpen={setDetailId} onPlan={openPlan} onComplete={complete} onClearFilters={()=>{clearFilters();setLimit(0);}}/>}</WeekPlanner>
  </div>
 </>:<SettingsPage features={features} userId={userId} section={settingsSection} onSection={setSettingsSection} theme={theme} onTheme={setTheme} density={density} onDensity={setDensity} agendaRange={agendaRange} onAgendaRange={setAgendaRange} hours={hours} onHours={setHours} onLunch={setLunch} syncing={syncing} labelCounts={Object.fromEntries(features.labels.map(l=>[l.id,tasks.filter(t=>!t.done&&t.labelIds?.includes(l.id)).length]))}/>} </main></AppShell>
- {bayOpen&&<BayMap userId={userId} tasks={tasks} labels={features.labels}
-  context={{people:features.people,events:features.events,calendars:features.calendars,hours,stale:!!features.google?.connected&&!features.fresh}}
+ {bayOpen&&<BayMap session={baySession} userId={userId} tasks={tasks} labels={features.labels}
+  context={{people:features.people}}
   onNavigate={link=>{
    setBayOpen(false);
    if(link.action==='week'){

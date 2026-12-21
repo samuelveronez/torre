@@ -1,24 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
+import { dateKey } from '@/taskView'
 import { createPortal } from 'react-dom'
-import { contactsFor, dailyPlan, type BayContext, type BayLink, type ConversationDate } from '@/bayPlanner'
+import { contactsFor, dailyRoute, type BayContext, type BayLink, type ConversationDate } from '@/bayPlanner'
 import { supabase } from '@/supabase'
 import type { Task } from '@/task'
 import type { Label } from '@/features'
 import { baySnapshot, matchesChange, planBayChange, reverseBayChange, type BayChange, type BayRequest } from '@/bayActions'
 import { isRadarTheme, radarLabelId } from '@/radar/radarModel'
 
+export function createBaySession() {
+  return { tokens: new Map<string, number>(), view: {}, received: new Set<string>(), day: '' }
+}
+
 type Props = {
+  session: ReturnType<typeof createBaySession>
   userId: string
   tasks: Task[]
   labels: Label[]
   onSave: (change: BayChange) => Promise<{ saved: boolean; tasks: Task[] }>
-  context: BayContext
+  context: Pick<BayContext, 'people'>
   onNavigate: (link: BayLink) => void
   onClose: () => void
   onOpen: (id: string) => void
 }
 
-export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen, context, onNavigate }: Props) {
+export function BayMap({ session, userId, tasks, labels, onSave, onClose, onOpen, context, onNavigate }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const [status, setStatus] = useState('Carregando a Baía…')
@@ -60,8 +66,7 @@ export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen, context
       let snapshot = baySnapshot(current, labels, result.data ?? [])
       let undo: BayChange | undefined
       let undoReturn = false
-      const received = new Set<string>()
-      const tokens = new Map<string, number>()
+      const { received, tokens } = session
       function token(id: string) {
         if (!tokens.has(id)) tokens.set(id, tokens.size)
         return tokens.get(id)!
@@ -73,6 +78,7 @@ export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen, context
       const url = new URL('./baia/index.html?dados=torre', document.baseURI)
       node.addEventListener('bay-ready', () => {
         if (node.contentWindow?.location.href !== url.href) return
+        node.dispatchEvent(new CustomEvent('bay-session', { detail: session.view }))
         node.dispatchEvent(new CustomEvent('bay-data', { detail: snapshot.data }))
       }, { signal })
       node.addEventListener('bay-close', () => leave.current(), { signal })
@@ -97,8 +103,13 @@ export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen, context
           const reviews = active.filter(task => isRadarTheme(task, radar)).map(task =>
             result.data?.find(row => row.task_id === task.id) ??
             { task_id: task.id, temperature: 'observar', next_review_date: null })
+          const plan = dailyRoute(current, reviews, new Date(), token)
+          if (session.day !== plan.day) {
+            received.clear()
+            session.day = plan.day
+          }
           request.result = {
-            ...dailyPlan(current, reviews, planner.current.context, new Date(), token),
+            ...plan,
             received: received.size,
           }
         }
@@ -151,7 +162,12 @@ export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen, context
           if (!response.saved || !updated || !matchesChange(updated, change.after)) {
             throw new Error('Não foi possível confirmar a alteração. Confira a tarefa na Torre.')
           }
-          if (request.action === 'received') received.add(task.id)
+          if (request.action === 'received') {
+            const today = dateKey(new Date())
+            if (today !== session.day) received.clear()
+            session.day = today
+            received.add(task.id)
+          }
           if (request.action === 'undo' && undoReturn) received.delete(task.id)
           undoReturn = request.action === 'received'
           if (request.action !== 'undo') undo = change
@@ -182,9 +198,11 @@ export function BayMap({ userId, tasks, labels, onSave, onClose, onOpen, context
     return () => {
       clearTimeout(timer)
       controller.abort()
+      // Evita manter objetos da janela anterior depois de fechar o mapa.
+      session.view = structuredClone(session.view)
       node.removeAttribute('src')
     }
-  }, [userId, labels, attempt])
+  }, [userId, labels, attempt, session])
 
   return createPortal(
     <dialog ref={dialog} aria-label="Baía da Torre" onCancel={onClose}

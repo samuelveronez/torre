@@ -1,3 +1,4 @@
+import { bridgeGroups, remainingStops, twilight } from '../public/baia/journey.js'
 import { boatPose, lanes, routeOpacity, stroll } from '../public/baia/routes.js'
 import { volumeSizes, volumeTasks, withVolume, arrange, matches, waitingGroups } from '../public/baia/volume.js'
 import { buildReal, capacity, correspondenceTargets, resolveSettings } from '../public/baia/real.js'
@@ -857,4 +858,31 @@ test('Torre mantém margens separadas, inclusive com temas compartilhados e nome
   for (const task of sim.tasks) {
     assert.equal(sides.get(task.address), task.sourceIndex === 1 ? 'Profissional' : 'Pessoal')
   }
+})
+
+test('Retoma pelo token após reordenação e libera as adiadas no dia seguinte', () => {
+  const plan = { day: '2026-12-21', queue: [0, 1, 2], tokens: [21, 22, 20] }
+  const route = { day: plan.day, current: 20, skipped: [21] }
+  assert.deepEqual(remainingStops(plan, route), { next: 2, remaining: 2, deferred: 1 })
+  assert.equal(remainingStops({ ...plan, queue: [0, 1] }, route).next, 1)
+  assert.equal(remainingStops({ ...plan, day: '2026-12-22' }, route).next, 0)
+  assert.equal(remainingStops({ ...plan, queue: [0] }, route).next, undefined)
+})
+
+test('Central separa margens e deduplica cobranças e alertas de uma tarefa', () => {
+  const tasks = [
+    { sourceIndex: 1, waiting: true, kind: 'late', area: 'Pessoal' },
+    { sourceIndex: 0, temperature: 'Crítico', area: 'Profissional' },
+  ]
+  const groups = bridgeGroups(tasks, { late: [1], follow: [1], review: [0] }, task => task.area)
+  assert.equal(groups.critical.length, 2)
+  assert.deepEqual(groups.personal, groups.waiting)
+  assert.deepEqual(groups.work, groups.radar)
+})
+
+test('Luz de transição aparece apenas perto do amanhecer e entardecer', () => {
+  assert.equal(twilight(12), 0)
+  assert.equal(twilight(0), 0)
+  assert.equal(twilight(6), 1)
+  assert.equal(twilight(18.75), 0.5)
 })

@@ -111,10 +111,29 @@ function agenda(date: Date, active: Task[], context: BayContext) {
 }
 
 export function dailyPlan(tasks: Task[], reviews: BayReview[], context: BayContext, now: Date, token: (id: string) => number) {
+  const active = tasks.filter(task => !task.done)
+  const tomorrow = new Date(now)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  tomorrow.setHours(0, 0, 0, 0)
+  return {
+    ...dailyRoute(tasks, reviews, now, token),
+    stale: context.stale,
+    agenda: agenda(now, active, context),
+    tomorrow: agenda(tomorrow, active, context),
+  }
+}
+
+export function dailyRoute(tasks: Task[], reviews: BayReview[], now: Date, token: (id: string) => number) {
   const day = dateKey(now)
   const tomorrow = new Date(now)
   tomorrow.setDate(tomorrow.getDate() + 1)
   tomorrow.setHours(0, 0, 0, 0)
+  const weekStart = new Date(now)
+  weekStart.setHours(0, 0, 0, 0)
+  weekStart.setDate(now.getDate() - (now.getDay() + 6) % 7)
+  const sunday = new Date(weekStart)
+  sunday.setDate(sunday.getDate() + 6)
+  const weekEnd = dateKey(sunday)
   const active = tasks.filter(t => !t.done)
   const radar = new Map(reviews.map(row => [row.task_id, row]))
   const group = dayGroups(active.filter(t => !radar.has(t.id)), now)
@@ -127,10 +146,15 @@ export function dailyPlan(tasks: Task[], reviews: BayReview[], context: BayConte
   const focus = active.filter(t => t.focusDate === day && !radar.has(t.id))
   const queue = [...new Set([...group.late, ...group.follow, ...group.reserved, ...group.due, ...focus, ...review].map(indexOf))]
   return {
-    day, queue, tokens: active.map(task => token(task.id)), stale: context.stale,
+    weekEnd,
+    weekCompleted: tasks.filter(t => t.done && t.completedAt && Date.parse(t.completedAt) >= +weekStart && Date.parse(t.completedAt) <= +now).length,
+    week: active.filter(task => {
+      const deadline = radar.get(task.id)?.next_review_date || (task.situation === 'waiting' ? task.followUp : task.due)
+      return deadline && deadline <= weekEnd
+    }).map(indexOf),
+    day, queue, tokens: active.map(task => token(task.id)),
     late: group.late.map(indexOf), due: group.due.map(indexOf), follow: group.follow.map(indexOf),
     review: review.map(indexOf), focus: focus.map(indexOf),
-    agenda: agenda(now, active, context), tomorrow: agenda(tomorrow, active, context),
     completed: tasks.filter(t => t.done && t.completedAt && dateKey(new Date(t.completedAt)) === day).map(t => t.title),
     tomorrowDue: active.filter(t => t.due === dateKey(tomorrow) || t.followUp === dateKey(tomorrow)).map(indexOf),
   }
