@@ -18,6 +18,7 @@ import { promenade } from './figures.js'
 import { traffic } from './traffic.js'
 import { createWalker } from './walker.js'
 import { doorNear, reachedDoor } from './walk-map.js'
+import { streetStage, doorAt } from './walk-street.js'
 const $ = (selector) => document.querySelector(selector)
 const viewport = $('main')
 const scene = $('#scene')
@@ -238,6 +239,7 @@ function draw() {
       door.setAttribute('aria-current', String(door.dataset.place === place.id))
     }
   }
+  if (mode === 'street') stroller.paint()
   if (mode !== 'map') return
   walker.paint()
   sound.environment(frame.y, map.zoom, document.body.classList.contains('night'), frame.x)
@@ -288,6 +290,47 @@ const walker = createWalker({
   },
 })
 
+// Na rua o mesmo personagem anda na calçada da pintura.
+const stroller = createWalker({
+  scene,
+  blocked: () => dialog.open,
+  follow(person) {
+    street.x = person.x / (street.ratio * 1000)
+    const nearest = addresses
+      .filter((p) => p.street === place.street)
+      .sort((a, b) => Math.abs(doorX(a) - street.x) - Math.abs(doorX(b) - street.x))[0]
+    if (nearest !== place) {
+      place = nearest
+      streetAnchor = geometry('street', street).x
+      controls()
+    }
+    draw()
+    updateDoor()
+  },
+})
+// Rua em que o personagem está, para voltar da sala ao mesmo ponto.
+let strolledStreet = null
+
+function startStroll() {
+  const stage = streetStage(place.look, street.ratio)
+  const door = doorAt(streetFor(place).entrances, stage.width, stroller.person.x)
+  const stayed = strolledStreet === place.street && (door < 0 || door === place.door)
+  const spot = stayed ? null : { x: doorX(place) * stage.width, y: stage.middle, facing: 'down' }
+  stroller.place(stage, spot)
+  strolledStreet = place.street
+  street.x = stroller.person.x / stage.width
+  stroller.start()
+}
+
+function toggleStroll() {
+  strollOnReturn = !stroller.active
+  if (strollOnReturn) startStroll()
+  else stroller.leave()
+  controls()
+  draw()
+  updateDoor()
+}
+
 // Portas: o ponto da calçada em frente a cada lote. Refeitas quando o mapa é montado.
 let doors = []
 let nearDoor = null
@@ -305,8 +348,15 @@ function findDoors() {
   })
 }
 
+function streetDoor() {
+  const { entrances } = streetFor(place)
+  const column = doorAt(entrances, street.ratio * 1000, stroller.person.x)
+  const found = addresses.find((p) => p.street === place.street && p.door === column)
+  return found ? { place: found } : null
+}
+
 function updateDoor() {
-  nearDoor = walker.active ? reachedDoor(doors, walker.person) : null
+  nearDoor = walker.active ? reachedDoor(doors, walker.person) : stroller.active ? streetDoor() : null
   doorPrompt.hidden = !nearDoor
   if (!nearDoor) return
   const label = (touch.matches ? '' : 'E · ') + 'Entrar em ' + nearDoor.place.name
@@ -314,7 +364,9 @@ function updateDoor() {
 }
 
 function enterNearDoor() {
-  if (nearDoor) approach(nearDoor.place)
+  if (!nearDoor) return
+  if (mode === 'map') approach(nearDoor.place)
+  else enter(nearDoor.place)
 }
 
 function walk() {
@@ -474,6 +526,7 @@ function locate(p) {
 function switchScene(next, origin) {
   stop()
   walker.leave()
+  stroller.leave()
   updateDoor()
   openFolder = null
   mode = next
@@ -893,6 +946,8 @@ function controls() {
     button(bar, '', () => step(-1), '', 'back').ariaLabel = 'Anterior'
     if (mode === 'street') {
       button(bar, 'Voltar ao mapa', back, 'return')
+      const label = stroller.active ? keyed('Parar', 'C') : keyed('Caminhar', 'C')
+      button(bar, label, toggleStroll, 'walk-toggle').id = 'stroll'
       button(bar, 'Entrar em ' + place.name, () => enter(place, '#enter'), 'primary').id = 'enter'
     } else {
       button(bar, 'Voltar à rua', back, 'primary').id = 'backRoom'
@@ -1064,6 +1119,8 @@ function render() {
   $('.territories')?.remove()
   $('.folder-view')?.remove()
   if (mode !== 'map') walker.leave()
+  else strolledStreet = null
+  if (mode !== 'street') stroller.leave()
   scene.replaceChildren()
   scene.removeAttribute('style')
   scene.className = mode
@@ -1074,6 +1131,7 @@ function render() {
     map = walkView(walkZoom())
     walker.start()
   }
+  if (mode === 'street' && strollOnReturn) startStroll()
   table.replaceChildren()
   table.hidden = mode !== 'room'
   controls()
@@ -1082,8 +1140,10 @@ function render() {
     mapScene()
     findDoors()
     updateDoor()
-  } else if (mode === 'street') streetScene()
-  else {
+  } else if (mode === 'street') {
+    streetScene()
+    updateDoor()
+  } else {
     frameRoom(scene, place)
     desk(table, groups(place.id), editTask, chooseFolder)
     dressRoom(scene, table, place)
@@ -1111,11 +1171,14 @@ function preload(p) {
 gesture = gestures(viewport, { stop, pan, zoom, canPan: () => mode !== 'room' })
 // Clique no chão: o personagem vai até lá. Prédios continuam abrindo como antes.
 scene.addEventListener('click', (event) => {
-  if (!walker.active || event.target.closest('button')) return
+  const actor = walker.active ? walker : stroller.active ? stroller : null
+  if (!actor || event.target.closest('button, .post')) return
   const box = scene.getBoundingClientRect()
-  walker.goTo({
-    x: ((event.clientX - box.left) / box.width) * worldWidth,
-    y: ((event.clientY - box.top) / box.height) * worldHeight,
+  const width = actor === walker ? worldWidth : street.ratio * 1000
+  const height = actor === walker ? worldHeight : 1000
+  actor.goTo({
+    x: ((event.clientX - box.left) / box.width) * width,
+    y: ((event.clientY - box.top) / box.height) * height,
   })
 })
 scene.addEventListener('focusin', (event) => {
@@ -1145,6 +1208,13 @@ window.addEventListener('keydown', (e) => {
     if (key === 'c' && !e.repeat) return walk()
     if (key === 'e' && nearDoor && !e.repeat) return enterNearDoor()
     if (walker.active && (key === 'm' || key === 'escape')) return leaveWalk()
+  }
+  if (mode === 'street') {
+    const key = e.key.toLowerCase()
+    if (stroller.press(e)) return
+    if (key === 'c' && !e.repeat) return toggleStroll()
+    if (key === 'e' && nearDoor && !e.repeat) return enterNearDoor()
+    if (stroller.active && key === 'm') return switchScene('map', mapOrigin)
   }
   if (mode === 'map' && e.key.toLowerCase() === 'd') {
     if (!e.repeat) {

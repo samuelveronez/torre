@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { streets, isWalkable, move, findPath, nearestCell, doorNear, reachedDoor } from '../public/baia/walk-map.js'
 import { lotAnchor } from '../public/baia/map-lots.js'
+import { sidewalks, streetStage, doorAt } from '../public/baia/walk-street.js'
+import { streetFor } from '../public/baia/streets.js'
 
 const start = { x: 1210, y: 769 }
 
@@ -61,4 +63,19 @@ test('a porta só abre ao alcance, e vale a mais próxima', () => {
   const doors = [{ x: 0, y: 0, name: 'a' }, { x: 30, y: 0, name: 'b' }]
   assert.equal(reachedDoor(doors, { x: 20, y: 0 }).name, 'b')
   assert.equal(reachedDoor(doors, { x: 200, y: 0 }), null)
+})
+
+test('em cada rua o personagem fica na calçada e alcança as três portas', () => {
+  sidewalks.forEach((walk, look) => {
+    const { entrances, ratio } = streetFor({ look })
+    const stage = streetStage(look, ratio)
+    const start = { x: 0, y: stage.middle }
+    const low = stage.move(start, -500, 900)
+    assert.ok(low.x > 0 && low.y === walk.bottom * 1000)
+    assert.equal(stage.move(start, 1e6, -900).y, walk.top * 1000)
+    entrances.forEach((entrance, door) => {
+      assert.equal(doorAt(entrances, stage.width, entrance * stage.width), door)
+    })
+    assert.equal(doorAt(entrances, stage.width, 0), -1)
+  })
 })
