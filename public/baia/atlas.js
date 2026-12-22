@@ -16,6 +16,8 @@ import { doorX, streetFor, streetView } from './streets.js'
 import { frameRoom, roomFocus, roomImage } from './interiors.js'
 import { promenade } from './figures.js'
 import { traffic } from './traffic.js'
+import { createWalker } from './walker.js'
+import { doorNear, reachedDoor } from './walk-map.js'
 const $ = (selector) => document.querySelector(selector)
 const viewport = $('main')
 const scene = $('#scene')
@@ -237,6 +239,7 @@ function draw() {
     }
   }
   if (mode !== 'map') return
+  walker.paint()
   sound.environment(frame.y, map.zoom, document.body.classList.contains('night'), frame.x)
   const wide = map.zoom < 1.12
   document.body.classList.toggle('overview', wide)
@@ -261,6 +264,78 @@ function draw() {
   $('#zoomIn').disabled = map.zoom >= maxZoom()
 }
 
+// Em tela de toque os botões não citam teclas.
+const touch = matchMedia('(pointer: coarse)')
+const keyed = (label, key) => (touch.matches ? label : label + ' (' + key + ')')
+
+// Caminhada: a câmera segue o personagem com um amortecimento curto.
+// Pixels de tela por pixel da pintura: menos em telas estreitas, para caber mais rua.
+const walkZoom = () => {
+  const scale = viewport.clientWidth < 700 ? 1.2 : 1.8
+  return clamp(scale / (geometry('map', overview()).width / worldWidth), zoomFloor, maxZoom())
+}
+const walkView = (zoom) => ({ x: walker.person.x / worldWidth, y: walker.person.y / worldHeight, zoom })
+const walker = createWalker({
+  scene,
+  blocked: () => dialog.open || !!flight,
+  follow(person, dt) {
+    const to = walkView(map.zoom)
+    const t = reduce.matches ? 1 : 1 - Math.exp(-dt * 6)
+    map = { ...map, x: map.x + (to.x - map.x) * t, y: map.y + (to.y - map.y) * t }
+    constrainMap()
+    draw()
+    updateDoor()
+  },
+})
+
+// Portas: o ponto da calçada em frente a cada lote. Refeitas quando o mapa é montado.
+let doors = []
+let nearDoor = null
+// Quem entrou num prédio andando volta à calçada andando.
+let strollOnReturn = false
+const doorPrompt = button(document.body, '', () => enterNearDoor(), 'door-prompt paper')
+doorPrompt.id = 'doorPrompt'
+doorPrompt.hidden = true
+
+function findDoors() {
+  doors = addresses.flatMap((place) => {
+    const anchor = lotAnchor(mapLots.get(place.id), anchorRule)
+    const spot = doorNear(anchor.x * worldWidth, anchor.y * worldHeight)
+    return spot ? [{ ...spot, place }] : []
+  })
+}
+
+function updateDoor() {
+  nearDoor = walker.active ? reachedDoor(doors, walker.person) : null
+  doorPrompt.hidden = !nearDoor
+  if (!nearDoor) return
+  const label = (touch.matches ? '' : 'E · ') + 'Entrar em ' + nearDoor.place.name
+  if (doorPrompt.textContent !== label) doorPrompt.textContent = label
+}
+
+function enterNearDoor() {
+  if (nearDoor) approach(nearDoor.place)
+}
+
+function walk() {
+  if (mode !== 'map') return
+  if (walker.active) return leaveWalk()
+  selected = null
+  travel(walkView(walkZoom()), () => {
+    walker.start()
+    controls()
+    updateDoor()
+    focus('#walk')
+  }, 500)
+}
+
+function leaveWalk() {
+  walker.leave()
+  updateDoor()
+  controls()
+  travel(overview())
+}
+
 let routeArrival
 function stop() {
   clearTimeout(routeArrival)
@@ -274,6 +349,12 @@ function stop() {
 
 function travel(to, finish = () => {}, duration = 750) {
   stop()
+  strollOnReturn = false
+  if (walker.active) {
+    walker.leave()
+    updateDoor()
+    controls()
+  }
   const start = { ...map }
   flightStart = start
   flight = animate(
@@ -392,6 +473,8 @@ function locate(p) {
 
 function switchScene(next, origin) {
   stop()
+  walker.leave()
+  updateDoor()
   openFolder = null
   mode = next
   if (mode === 'street') streetAnchor = geometry(mode, street).x
@@ -412,6 +495,7 @@ function switchScene(next, origin) {
 function approach(p, onStreet) {
   if (mode !== 'map') return
   const saved = { ...map }
+  const walking = walker.active
   selected = p.id
   const end = { ...roof(p), zoom: Math.min(maxZoom(), Math.max(map.zoom * 1.42, 2.65)) }
   preload(p)
@@ -419,7 +503,7 @@ function approach(p, onStreet) {
     end,
     () => {
       map = saved
-      mapOrigin = target(p.id)
+      mapOrigin = walking ? '#walk' : target(p.id)
       place = p
       street = streetView(p)
       switchScene('street', target(p.id))
@@ -427,6 +511,7 @@ function approach(p, onStreet) {
     },
     680,
   )
+  strollOnReturn = walking
   if (mode === 'map') scene.classList.add('approaching')
 }
 
@@ -462,9 +547,11 @@ function openTask(p, item) {
 function back() {
   if (openFolder) return closeFolder()
   if (flight) {
+    const resume = strollOnReturn
     stop()
     map = flightStart
     draw()
+    if (resume) walk()
     return
   }
   if (mode === 'room') switchScene('street', streetOrigin)
@@ -767,6 +854,9 @@ function controls() {
     button(route, 'Profissional', () => district('Profissional'))
     if (addresses.some((place) => !place.free && place.slot?.startsWith('norte:'))) button(route, 'Norte', northernDistrict).id = 'northRoute'
     const scale = element(foot, 'div', 'paper scale')
+    const stroll = button(scale, walker.active ? keyed('Parar', 'M') : keyed('Caminhar', 'C'), walk, 'walk-toggle')
+    stroll.id = 'walk'
+    stroll.ariaPressed = String(walker.active)
     const out = button(scale, '', () => zoom(0.8), '', 'minus')
     out.id = 'zoomOut'
     out.ariaLabel = 'Diminuir zoom'
@@ -783,7 +873,13 @@ function controls() {
         stop()
         planner.people()
       }, '', 'list')
-    } else element(foot, 'span', 'guide', 'Arraste para explorar  ·  Use a roda para aproximar')
+    } else {
+      const walkGuide = touch.matches
+        ? 'Toque na rua para andar'
+        : 'WASD ou setas para andar  ·  Shift corre  ·  E entra  ·  M volta'
+      const guide = walker.active ? walkGuide : 'Arraste para explorar  ·  Use a roda para aproximar'
+      element(foot, 'span', 'guide', guide)
+    }
   } else {
     button(nav, place.area, () => switchScene('map', mapOrigin), 'crumb area')
     if (place.district) element(nav, 'span', 'crumb district', place.district)
@@ -967,17 +1063,25 @@ function render() {
   $('.room-plaque')?.remove()
   $('.territories')?.remove()
   $('.folder-view')?.remove()
+  if (mode !== 'map') walker.leave()
   scene.replaceChildren()
   scene.removeAttribute('style')
   scene.className = mode
   document.body.dataset.mode = mode
   document.body.classList.remove('overview')
+  if (mode === 'map' && strollOnReturn) {
+    strollOnReturn = false
+    map = walkView(walkZoom())
+    walker.start()
+  }
   table.replaceChildren()
   table.hidden = mode !== 'room'
   controls()
   if (mode === 'map') {
     constrainMap()
     mapScene()
+    findDoors()
+    updateDoor()
   } else if (mode === 'street') streetScene()
   else {
     frameRoom(scene, place)
@@ -1005,6 +1109,15 @@ function preload(p) {
 }
 
 gesture = gestures(viewport, { stop, pan, zoom, canPan: () => mode !== 'room' })
+// Clique no chão: o personagem vai até lá. Prédios continuam abrindo como antes.
+scene.addEventListener('click', (event) => {
+  if (!walker.active || event.target.closest('button')) return
+  const box = scene.getBoundingClientRect()
+  walker.goTo({
+    x: ((event.clientX - box.left) / box.width) * worldWidth,
+    y: ((event.clientY - box.top) / box.height) * worldHeight,
+  })
+})
 scene.addEventListener('focusin', (event) => {
   const el = event.target.closest('[data-place],.facade')
   if (!el || restoring || flight || !event.target.matches(':focus-visible')) return
@@ -1026,6 +1139,13 @@ scene.addEventListener('focusin', (event) => {
 })
 window.addEventListener('keydown', (e) => {
   if (saving || dialog.open || e.ctrlKey || e.metaKey || e.altKey) return
+  if (mode === 'map') {
+    const key = e.key.toLowerCase()
+    if (walker.press(e)) return
+    if (key === 'c' && !e.repeat) return walk()
+    if (key === 'e' && nearDoor && !e.repeat) return enterNearDoor()
+    if (walker.active && (key === 'm' || key === 'escape')) return leaveWalk()
+  }
   if (mode === 'map' && e.key.toLowerCase() === 'd') {
     if (!e.repeat) {
       DEBUG_LOTS = !DEBUG_LOTS
@@ -1056,6 +1176,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('resize', () => {
   stop()
   if (mode === 'map') {
+    if (walker.active) map = walkView(map.zoom)
     if (atOverview()) map = overview()
     else constrainMap()
   }
