@@ -2461,3 +2461,40 @@ main {
     display: none;
   }
 }
+
+/* Caminhada pelo mapa */
+.walker {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+.walk-toggle {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.door-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+  transform: translateX(-50%);
+  z-index: 11;
+  min-height: 44px;
+  padding: 0 18px;
+  white-space: nowrap;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.door-prompt[hidden] {
+  display: none;
+}
+@media (max-width: 650px) {
+  /* Acima do aviso de simulação, que ocupa o rodapé em telas estreitas. */
+  .door-prompt {
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 160px);
+  }
+}
+/* À noite o personagem ganha o mesmo halo quente dos prédios, para não sumir na rua escura. */
+.night .walker {
+  filter: brightness(1.2) drop-shadow(0 1px 5px #ffd687b0);
+}
