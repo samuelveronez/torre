@@ -1,6 +1,7 @@
 import {ArrowUpRight,Check,ChevronRight,Flag,Target} from 'lucide-react';
 import {TaskActionMenu} from '../TaskActionMenu';
 import type {Task} from '../task';
+import {durationText} from '@/duration';
 
 type Props={
  task:Task;
@@ -22,8 +23,7 @@ export function FocusCard({task,position,total,onNext,onOpen,onComplete,onPlan,o
   <div className="dh-focus-body">
    <div className="dh-meta">
     <span>{task.area}</span>
-    <span aria-hidden="true">·</span>
-    <span>{task.minutes} min</span>
+    {durationText(task)&&<><span aria-hidden="true">·</span><span>{durationText(task)}</span></>}
     {task.priority==='high'&&<span className="dh-flag"><Flag size={12} aria-hidden="true"/>Prioridade alta</span>}
    </div>
    <h2>{task.title}</h2>

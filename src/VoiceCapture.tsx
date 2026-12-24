@@ -35,18 +35,16 @@ export function VoiceCapture({onText,onStart,disabled}:{onText:(text:string)=>vo
   catch{setMessage('Não foi possível iniciar o ditado neste navegador.');}
  }
  const toggle=()=>listening?recognition.current?.stop():start();
- return <>
-  {listening
-   ? <div className="tc-listening" role="status">
-      <span style={{display:'inline-flex',alignItems:'center',gap:8,fontSize:13,fontWeight:600,color:'var(--tc-listen-text)'}}>
-       <span style={{width:8,height:8,borderRadius:'50%',background:'#dc2626',animation:'tc-pulse 1.2s ease-in-out infinite'}}/>Ouvindo…
-      </span>
-      <span style={{flex:1,minWidth:120,fontSize:13,color:'var(--muted-foreground)'}}>{interim?`“${interim}”`:''}</span>
-      <button type="button" className="btn btn-sm" onClick={toggle}>Parar ditado</button>
-     </div>
-   : <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
-      <button type="button" className="btn btn-sm" disabled={disabled||!Constructor} onClick={toggle}><Mic size={14} aria-hidden="true"/>Ditar texto</button>
-      <span className="desc" role="status" style={{fontSize:12}}>{message||(!Constructor?'Ditado indisponível neste navegador. Use texto.':'O navegador pode enviar o áudio ao serviço de reconhecimento. A Torre não guarda gravações.')}</span>
-     </div>}
+ if(!listening)return <>
+  <button type="button" className="btn btn-g btn-sm" disabled={disabled||!Constructor} title={Constructor?undefined:'Ditado indisponível neste navegador.'} onClick={toggle}><Mic size={16} aria-hidden="true"/>Ditar</button>
+  {message&&<span className="desc" role="status">{message}</span>}
  </>;
+ return <div className="tc-listening" role="status">
+  <span style={{display:'inline-flex',alignItems:'center',gap:8,fontSize:13,fontWeight:600,color:'var(--tc-listen-text)'}}>
+   <span style={{width:8,height:8,borderRadius:'50%',background:'#dc2626',animation:'tc-pulse 1.2s ease-in-out infinite'}}/>Ouvindo…
+  </span>
+  <span style={{flex:1,minWidth:120,fontSize:13,color:'var(--muted-foreground)'}}>{interim?`“${interim}”`:''}</span>
+  <button type="button" className="btn btn-sm" onClick={toggle}>Parar ditado</button>
+  <span className="desc" style={{flexBasis:'100%'}}>O navegador pode enviar o áudio ao serviço de reconhecimento. A Torre não guarda gravações.</span>
+ </div>;
 }

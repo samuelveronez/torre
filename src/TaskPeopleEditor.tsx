@@ -36,6 +36,6 @@ export function TaskPersonField({value,onChange,people,required=false,label='Pes
    {allowNew&&<option value={NEW}>+ Nova pessoa…</option>}
   </select>
   {typing&&<input className="inp" aria-label="Nome da nova pessoa" name="person" maxLength={180} required={required} autoFocus={creating&&!value} autoComplete="off" value={value} onChange={e=>onChange(e.target.value)} placeholder="Nome da pessoa"/>}
-  <span className="desc" style={{fontSize:12}}>{hint}{extras>0&&` Mais ${extras} vínculo(s) antigo(s) serão mantidos.`}</span>
+  <span className="desc" style={{fontSize:13}}>{hint}{extras>0&&` Mais ${extras} vínculo(s) antigo(s) serão mantidos.`}</span>
  </div>;
 }

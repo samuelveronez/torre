@@ -95,7 +95,7 @@ export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea
      {task.situation==='waiting'&&<span className="badge b-s">Aguardando retorno</span>}
     </span>
     {summary&&<span className="desc" style={{display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden',whiteSpace:'pre-line'}}>{summary}</span>}
-    <span className="desc" style={{display:'flex',flexWrap:'wrap',gap:'4px 12px',fontSize:12}}>
+    <span className="desc" style={{display:'flex',flexWrap:'wrap',gap:'4px 12px',fontSize:13}}>
      {people&&<span>{people}</span>}
      <span style={{color:pending?'var(--tc-danger)':undefined,fontWeight:pending?600:undefined}}>{reviewText(record,pending)}</span>
     </span>

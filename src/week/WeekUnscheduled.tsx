@@ -3,6 +3,7 @@ import {TaskActionMenu} from '@/TaskActionMenu';
 import {writeTaskDrag} from '@/taskDrag';
 import type {PlannerSelection} from '@/WeekPlanner';
 import type {Task} from '@/task';
+import {durationText,titleWithDuration} from '@/duration';
 
 type Props={
  tasks:Task[];today:string;selection:PlannerSelection;
@@ -21,7 +22,7 @@ function startDrag(e:DragEvent,task:Task,dragId:MutableRefObject<string>){
  writeTaskDrag(e.dataTransfer,[task.id]);
  const ghost=document.createElement('div');
  ghost.className='task-drag-ghost';
- ghost.textContent=`${task.title} · ${task.minutes} min`;
+ ghost.textContent=titleWithDuration(task);
  document.body.appendChild(ghost);
  e.dataTransfer.setDragImage(ghost,12,12);
  setTimeout(()=>ghost.remove(),0);
@@ -40,7 +41,7 @@ export function WeekUnscheduled(p:Props){
       <button type="button" className="wk-task-title" onClick={()=>p.onOpen(t.id)}>{t.title}</button>
       <span className="desc wk-task-meta">{t.area}{t.due&&<span className={t.due<=p.today?'urgent':''}> · {dueLabel(t.due,p.today)}</span>}</span>
      </div>
-     <span className="desc wk-task-min">{t.minutes} min</span>
+     <span className="desc wk-task-min">{durationText(t)}</span>
      <TaskActionMenu task={t} onOpen={p.onOpen} onPlan={p.onPlan} onComplete={p.onComplete}/>
     </article>)}
    </>}

@@ -214,6 +214,26 @@ tests.push({name:'Nova Home sinaliza acompanhamento vencido, sem marcar o de hoj
  assert.deepEqual(followUpText('2026-10-05','2026-10-05'),{text:'Acompanhar hoje',late:false});
  assert.deepEqual(followUpText('2026-10-09','2026-10-05'),{text:'Acompanhar 09/10',late:false});
 }});
+const {compareDuration,durationText,durationValue,estimateSummary,readDuration,titleWithDuration}=await import('../../src/duration.ts');
+const {needsReservationChoice}=await import('../../src/reservationChoices.ts');
+tests.push({name:'Duração opcional não vira tempo previsto e fica no fim da ordenação',run(){
+ const none=dayTask('sem',{minutes:30,estimated:false});
+ const thirty=dayTask('trinta',{minutes:30,estimated:true});
+ const long=dayTask('longa',{minutes:60,estimated:true});
+ assert.equal(durationText(none),'');
+ assert.equal(durationText(thirty),'30 min');
+ assert.equal(titleWithDuration(none),none.title);
+ assert.equal(durationValue(none),'');
+ assert.deepEqual(readDuration(''),{minutes:30,estimated:false});
+ assert.deepEqual(readDuration('30'),{minutes:30,estimated:true});
+ assert.deepEqual(estimateSummary([none,thirty,long]),{minutes:90,unestimated:1});
+ assert.deepEqual([none,long,thirty].sort(compareDuration).map(t=>t.id),['trinta','longa','sem']);
+}});
+tests.push({name:'Reservar outro horário com nova duração não pergunta sobre a reserva antiga',run(){
+ const before={...dayTask('a',{minutes:30}),at:'2026-10-05T13:00:00Z'};
+ assert.equal(needsReservationChoice(before,{...before,minutes:45}),true);
+ assert.equal(needsReservationChoice(before,{...before,minutes:45,at:'2026-10-05T15:00:00Z'}),false);
+}});
 let failed=0;
 for(const {name,run} of tests){try{await run();console.log('PASS '+name);}catch(error){failed++;console.error('FAIL '+name,error.message);}}
 console.log(`${tests.length-failed}/${tests.length} testes passaram`);

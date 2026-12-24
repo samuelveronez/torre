@@ -39,7 +39,7 @@ export function DayContext({overview,inboxCount,onLate,onWaiting,onInbox}:Props)
    <div className="dh-context-title"><h2>Resumo do dia</h2><CircleCheck size={16} aria-hidden="true"/></div>
    <div className="dh-stat"><strong>{done}</strong><span>/ {total} {total===1?'concluída':'concluídas'}</span></div>
    <div className="dh-progress" role="progressbar" aria-label="Tarefas concluídas no dia" aria-valuemin={0} aria-valuemax={total||1} aria-valuenow={done}><span style={{width:`${total?done/total*100:0}%`}}/></div>
-   <div className="dh-stat-details"><span><b>{formatMinutes(overview.plannedMinutes)}</b> previstas</span><span><b>{overview.focus.length}</b> em foco</span></div>
+   <div className="dh-stat-details"><span>{overview.plannedMinutes>0?<><b>{formatMinutes(overview.plannedMinutes)}</b> {overview.unestimated?'estimadas':'previstas'}{overview.unestimated>0&&` · ${overview.unestimated} sem estimativa`}</>:'Sem tempo estimado'}</span><span><b>{overview.focus.length}</b> em foco</span></div>
   </section>
   <section aria-label="Caixa de entrada">
    <div className="dh-context-title"><h2>Caixa de entrada</h2><Inbox size={16} aria-hidden="true"/></div>

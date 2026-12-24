@@ -37,12 +37,12 @@ export function ThemeForm({draft,onChange,people,extraPeople=0,autoFocus=false}:
   <div className="f">
    <label className="lab" htmlFor={`${id}-next`}>Próxima revisão</label>
    <input id={`${id}-next`} className="inp" type="date" style={{maxWidth:180}} value={draft.nextReview} onChange={e=>set({nextReview:e.target.value})}/>
-   <span className="desc" style={{fontSize:12}}>Padrão: hoje + periodicidade. Você pode alterar.</span>
+   <span className="desc" style={{fontSize:13}}>Padrão: hoje + periodicidade. Você pode alterar.</span>
   </div>
   <div className="f">
    <label className="lab" htmlFor={`${id}-notes`}>Anotações e contexto atual</label>
    <textarea id={`${id}-notes`} className="inp" rows={6} placeholder="Escreva o contexto e atualize quando precisar. Salvar substitui o texto anterior." value={draft.notes} onChange={e=>set({notes:e.target.value})}/>
-   <span className="desc" style={{fontSize:12}}>Campo único, sem histórico. Se quiser registro cronológico, escreva a data no texto.</span>
+   <span className="desc" style={{fontSize:13}}>Campo único, sem histórico. Se quiser registro cronológico, escreva a data no texto.</span>
   </div>
   <div className="f"><span className="lab">Área</span>
    <Seg label="Área" value={draft.area} options={areaChoices} onChange={area=>set({area})}/>

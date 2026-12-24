@@ -1,3 +1,4 @@
+import {durationText} from '@/duration';
 import {useEffect,useState} from 'react';
 import {AlertCircle} from 'lucide-react';
 import {AttachmentList,LabelPicker} from './FeatureUI';
@@ -37,7 +38,7 @@ export function Inbox({features,tasks,onOpen}:Props){
   </div>
   <div className="tabs" role="tablist" aria-label="Estado das capturas">
    {(Object.keys(tabNames) as Tab[]).map(key=><button key={key} role="tab" aria-selected={tab===key} onClick={()=>setTab(key)}>
-    {tabNames[key]}<span style={{marginLeft:4,fontSize:12,color:key==='failed'&&groups[key].length?'var(--tc-danger)':'var(--muted-foreground)'}}>{groups[key].length}</span>
+    {tabNames[key]}<span style={{marginLeft:4,fontSize:13,color:key==='failed'&&groups[key].length?'var(--tc-danger)':'var(--muted-foreground)'}}>{groups[key].length}</span>
    </button>)}
   </div>
   {!shown.length&&<section className="tc-card-s" style={{padding:24}}>
@@ -116,10 +117,10 @@ function CreatedTask({task:t,features:f,onOpen}:{task:Task;features:Features;onO
  return <div className="sug">
   <div style={{flex:1,minWidth:0}}>
    <div><button className="tc-link inbox-task-title" style={{display:"block"}} onClick={()=>onOpen(t.id)}>{t.title}</button></div>
-   <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 8px',marginTop:4,fontSize:12,color:'var(--muted-foreground)'}}>
+   <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 8px',marginTop:4,fontSize:13,color:'var(--muted-foreground)'}}>
     <span className="badge b-s"><span className="dot" style={{background:t.area==='Profissional'?'var(--primary)':'#8755ad'}}/>{t.area}</span>
     <span>{formatDue(t.due)}</span>
-    <span>{t.minutes} min</span>
+    {durationText(t)&&<span>{durationText(t)}</span>}
     {t.priority==='high'&&<span className="badge b-r">Alta</span>}
     {t.priority==='medium'&&<span className="badge b-a">Média</span>}
     {t.priority==='low'&&<span className="badge">Baixa</span>}

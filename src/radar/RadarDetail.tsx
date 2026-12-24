@@ -102,7 +102,7 @@ export function RadarDetail({theme,tasks,radar,people,radarId,onRefresh,onClose,
       <span className="desc" style={{color:pending?'var(--tc-danger)':undefined}}>{pending?'Revisão pendente':`Próxima revisão em ${formatDue(record.nextReview)}`}</span>
       <button type="button" className="btn btn-sm" disabled={dirty} title={dirty?'Salve as alterações antes de marcar como revisado':undefined} onClick={()=>void confirmReview()}>Revisado</button>
      </div>
-     {record.lastReviewedAt&&<span className="desc" style={{fontSize:12}}>Última revisão em {new Date(record.lastReviewedAt).toLocaleDateString('pt-BR')}</span>}
+     {record.lastReviewedAt&&<span className="desc" style={{fontSize:13}}>Última revisão em {new Date(record.lastReviewedAt).toLocaleDateString('pt-BR')}</span>}
     </div>
     <div style={{display:'flex',alignItems:'center',gap:8}}>
      <button type="button" className="btn btn-p btn-sm" disabled={!dirty||status==='saving'} onClick={()=>void save()}>Salvar</button>
@@ -127,11 +127,11 @@ export function RadarDetail({theme,tasks,radar,people,radarId,onRefresh,onClose,
         <span className="desc">{other?`Move de “${other.title}”`:formatDue(t.due)}</span>
        </button>;})}
        {!linkable.length&&<span className="desc">Nenhuma tarefa aberta encontrada.</span>}
-       {linkable.length>30&&<span className="desc" style={{fontSize:12}}>Mostrando 30 de {linkable.length}; refine a busca.</span>}
+       {linkable.length>30&&<span className="desc" style={{fontSize:13}}>Mostrando 30 de {linkable.length}; refine a busca.</span>}
       </div>
       <button type="button" className="btn btn-g btn-sm" style={{alignSelf:'flex-start'}} onClick={()=>{setLinking(false);setSearch('');}}>Cancelar</button>
      </div>}
-     {linkMessage&&<span className="desc" role="status" style={{fontSize:12}}>{linkMessage}</span>}
+     {linkMessage&&<span className="desc" role="status" style={{fontSize:13}}>{linkMessage}</span>}
     </div>
     <form className="f" onSubmit={e=>void addAction(e)} aria-label="Criar tarefa vinculada">
      <label className="lab" htmlFor="radar-action-title">Criar tarefa vinculada</label>
@@ -143,7 +143,7 @@ export function RadarDetail({theme,tasks,radar,people,radarId,onRefresh,onClose,
       <input className="inp" style={{width:'auto'}} type="date" aria-label="Vencimento da tarefa" value={due} onChange={e=>setDue(e.target.value)}/>
       <button type="submit" className="btn btn-sm" disabled={!title.trim()||busy}>Criar tarefa</button>
      </div>
-     <span className="desc" style={{fontSize:12}}>A tarefa aparece em Tarefas e no planejamento; o tema continua no Radar.</span>
+     <span className="desc" style={{fontSize:13}}>A tarefa aparece em Tarefas e no planejamento; o tema continua no Radar.</span>
     </form>
    </div>
    <hr className="sep"/>

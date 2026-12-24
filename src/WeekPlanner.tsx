@@ -2,6 +2,7 @@ import {supabase} from './supabase';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {TriangleAlert} from 'lucide-react';
 import type {Task} from './task';
+import {durationText} from './duration';
 import {invoke,type Features} from './features';
 export type Placement={taskId:string;start:string;end:string;reason:string};
 type Proposal={id:string;placements:Placement[];unplaced:string[];expires_at:string};
@@ -36,10 +37,10 @@ export function WeekPlanner({tasks,week,features,onPreview,onApplied,autoOpenKey
  const unplacedTasks=proposal?proposal.unplaced.map(id=>tasks.find(t=>t.id===id)).filter((t):t is Task=>!!t):[];
  const panels=<div className="wk-side">
   {open&&<section className="card" aria-label="Proposta da IA">
-   <div className="ch"><h2>Proposta da IA</h2>{proposal?<span className="desc" style={{fontSize:12}}>{hoursLeft(proposal.expires_at)}</span>:<button type="button" className="btn btn-g btn-sm" disabled={busy} onClick={close}>Fechar</button>}</div>
+   <div className="ch"><h2>Proposta da IA</h2>{proposal?<span className="desc" style={{fontSize:13}}>{hoursLeft(proposal.expires_at)}</span>:<button type="button" className="btn btn-g btn-sm" disabled={busy} onClick={close}>Fechar</button>}</div>
    <div className="wk-body">
     {!proposal?<>
-     <p className="desc">A IA sugere uma ordem. Os horários respeitam duração, jornada e disponibilidade. Nada é reservado antes de aplicar.</p>
+     <p className="desc">A IA sugere uma ordem. Os horários respeitam duração, jornada e disponibilidade. Tarefas sem estimativa ocupam 30 min. Nada é reservado antes de aplicar.</p>
      <p className="desc"><strong>{selected.length} tarefa(s)</strong> · {rangeLabel(selectedMinutes)} selecionados. Marque as tarefas na lista abaixo.</p>
      <div className="f"><label className="lab" htmlFor="wk-instruction">Orientação opcional</label><input id="wk-instruction" className="inp" maxLength={1000} value={instruction} disabled={busy} onChange={e=>setInstruction(e.target.value)} placeholder="Ex.: priorize as tarefas com prazo próximo"/></div>
      {!features.ai?.enabled&&<p className="desc">Ative a IA nas configurações.</p>}
@@ -54,9 +55,9 @@ export function WeekPlanner({tasks,week,features,onPreview,onApplied,autoOpenKey
       {editing===p.taskId?<><div/>
       <input className="inp wk-proposal-input" disabled={busy} type="datetime-local" step={900} aria-label={`Horário proposto para ${task?.title}`} value={localInput(p.start)} onChange={e=>{const at=new Date(e.target.value);if(!Number.isFinite(at.getTime()))return;change(proposal.placements.map(row=>row.taskId===p.taskId?{...row,start:at.toISOString(),end:new Date(at.getTime()+(task?.minutes??30)*60000).toISOString()}:row));}}/></>:null}
       <div/>
-      <div className="desc" style={{fontSize:12}}>{p.reason}</div>
+      <div className="desc" style={{fontSize:13}}>{p.reason}</div>
      </div>;})}</div>
-     {unplacedTasks.length>0&&<div role="status" className="wk-warning"><TriangleAlert size={14} aria-hidden="true"/><span><strong>Não coube:</strong> {unplacedTasks.map(t=>`${t.title} (${t.minutes} min)`).join(', ')}.</span></div>}
+     {unplacedTasks.length>0&&<div role="status" className="wk-warning"><TriangleAlert size={14} aria-hidden="true"/><span><strong>Não coube:</strong> {unplacedTasks.map(t=>`${t.title} (${durationText(t)||'30 min, sem estimativa'})`).join(', ')}.</span></div>}
      <div className="f"><label className="lab" htmlFor="wk-instruction">Ajustar com uma instrução</label><input id="wk-instruction" className="inp" maxLength={1000} value={instruction} disabled={busy} onChange={e=>setInstruction(e.target.value)} placeholder="Ex.: evitar reuniões às sextas"/></div>
      <div className="wk-actions"><button type="button" className="btn" style={{flex:'1 1 0'}} disabled={busy||!selected.length} onClick={()=>void suggest()}>Gerar de novo</button><button type="button" className="btn btn-p" style={{flex:'2 1 0'}} disabled={busy||!accepted.length} onClick={()=>void apply()}>{busy?'Aplicando…':`Aplicar ${accepted.length} reserva${accepted.length===1?'':'s'}`}</button></div>
      <button type="button" className="btn btn-g btn-sm" disabled={busy} onClick={()=>{setProposal(null);onPreview([]);}}>Descartar proposta</button>

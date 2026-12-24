@@ -8,9 +8,10 @@ import {dateKey} from './taskView';
 import type {Label} from './features';
 import {composePeople,type Task} from './task';
 import {TaskPersonField} from './TaskPeopleEditor';
+import {DurationSelect} from './ui-kit/DurationSelect';
+import {readDuration} from './duration';
 
 type Area=Task['area'];
-export const durationOptions=[5,10,15,20,30,45,60,90,120,180,240];
 
 export function ModalShell({title,description,onClose,children,footer,formId,onSubmit,hint}:{title:string;description:ReactNode;onClose:()=>void;children:ReactNode;footer:ReactNode;formId:string;onSubmit:(e:React.FormEvent<HTMLFormElement>)=>void;hint?:ReactNode}){
  return <Dialog open onOpenChange={value=>{if(!value)onClose();}}>
@@ -22,7 +23,7 @@ export function ModalShell({title,description,onClose,children,footer,formId,onS
    </div>
    <form id={formId} className="tc-modal-body" onSubmit={onSubmit}>{children}</form>
    <div className="tc-modal-actions">
-    <span className="desc" style={{flex:1,fontSize:12}}>{hint}</span>
+    <span className="desc" style={{flex:1,fontSize:13}}>{hint}</span>
     {footer}
    </div>
   </DialogContent>
@@ -36,6 +37,7 @@ export function NewTaskDialog({defaultPerson,defaultDue,labels,people,ensurePers
  const [area,setArea]=useState<Area>(defaultArea);
  const [labelIds,setLabelIds]=useState<string[]>(defaultLabelIds);
  const [situation,setSituation]=useState<'todo'|'waiting'>('todo');
+ const [due,setDue]=useState(defaultDue??'');
  const [saving,setSaving]=useState(false);
  const chosen=labels.filter(l=>labelIds.includes(l.id)&&!l.archived);
  const hint=`Será criada em ${area}${chosen.length?`, com ${chosen.length===1?'a label':'as labels'} ${chosen.map(l=>l.name).join(', ')}`:''}.`;
@@ -53,8 +55,8 @@ export function NewTaskDialog({defaultPerson,defaultDue,labels,people,ensurePers
     id:crypto.randomUUID(),
     title:String(data.get('title')).trim(),
     area,
-    minutes:Number(data.get('minutes')),
-    due:String(data.get('due')||''),
+    ...readDuration(data.get('minutes')),
+    due,
     priority:String(data.get('priority')||'none') as Priority,
     labelIds:chosen.map(l=>l.id),
     description:String(data.get('description')||''),
@@ -70,37 +72,44 @@ export function NewTaskDialog({defaultPerson,defaultDue,labels,people,ensurePers
  };
 
  return <ModalShell title="Nova tarefa" description="Para guardar uma ideia sem organizar agora, use a captura rápida." onClose={onClose} formId="new-task-form" onSubmit={e=>void submit(e)} hint={hint}
-  footer={<><button type="button" className="btn" onClick={onClose}>Cancelar</button><button type="submit" form="new-task-form" className="btn btn-p" disabled={saving}>Criar tarefa</button></>}>
+  footer={<><button type="button" className="btn" onClick={onClose}>Cancelar</button><button type="submit" form="new-task-form" className="btn btn-p" disabled={saving}>{saving?'Criando…':'Criar tarefa'}</button></>}>
   <div className="f">
    <label className="lab" htmlFor="nt-title">Tarefa</label>
    <input id="nt-title" data-autofocus className="inp" name="title" required maxLength={180} autoFocus placeholder="O que precisa ser feito?"/>
   </div>
   <div className="f">
-   <span className="lab">Área</span>
-   <Seg label="Área" value={area} onChange={setArea} options={[{value:'Profissional',label:'Profissional'},{value:'Pessoal',label:'Pessoal'}]}/>
+   <label className="lab" htmlFor="nt-desc">Descrição</label>
+   <textarea id="nt-desc" className="inp" name="description" rows={4} placeholder="Contexto ou próximo passo (opcional)"/>
   </div>
-  <div className="tc-grid3">
-   <div className="f"><label className="lab" htmlFor="nt-due">Prazo</label><input id="nt-due" className="inp" name="due" type="date" defaultValue={defaultDue}/></div>
-   <div className="f"><label className="lab" htmlFor="nt-min">Duração</label>
-    <select id="nt-min" className="inp" name="minutes" defaultValue={30}>{durationOptions.map(m=><option key={m} value={m}>{m} min</option>)}</select>
+  <div className="tc-grid2 tc-grid-stack">
+   <div className="f">
+    <span className="lab">Área</span>
+    <Seg label="Área" value={area} onChange={setArea} options={[{value:'Profissional',label:'Profissional'},{value:'Pessoal',label:'Pessoal'}]}/>
    </div>
-   <div className="f"><label className="lab" htmlFor="nt-prio">Prioridade</label>
-    <select id="nt-prio" className="inp" name="priority" defaultValue="none">{priorities.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select>
+   <div className="f">
+    <label className="lab" htmlFor="nt-due">Prazo</label>
+    <div style={{display:'flex',gap:4}}>
+     <input id="nt-due" className="inp" name="due" type="date" value={due} onChange={e=>setDue(e.target.value)}/>
+     {due&&<button type="button" className="btn btn-g btn-i" aria-label="Retirar prazo" title="Retirar prazo" onClick={()=>setDue('')}><X size={14} aria-hidden="true"/></button>}
+    </div>
    </div>
   </div>
   <div className="f"><span className="lab">Labels</span><LabelChips labels={labels} selected={labelIds} onChange={setLabelIds}/></div>
   <details className="tc-details">
-   <summary>Mais detalhes</summary>
+   <summary>Mais opções</summary>
    <div style={{marginTop:12,display:'flex',flexDirection:'column',gap:16}}>
-    <div className="f"><label className="lab" htmlFor="nt-desc">Descrição</label><textarea id="nt-desc" className="inp" name="description" rows={3} placeholder="Contexto, critérios, links úteis…"/></div>
-    <div className="f"><label className="lab" htmlFor="nt-link">Link de referência</label><input id="nt-link" className="inp" name="link" type="url" pattern="https?://.*" placeholder="https://"/></div>
-    <div className="tc-grid2">
+    <div className="tc-grid3 tc-grid-stack">
+     <div className="f"><label className="lab" htmlFor="nt-min">Duração</label><DurationSelect id="nt-min" name="minutes"/></div>
+     <div className="f"><label className="lab" htmlFor="nt-prio">Prioridade</label>
+      <select id="nt-prio" className="inp" name="priority" defaultValue="none">{priorities.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select>
+     </div>
      <div className="f"><label className="lab" htmlFor="nt-sit">Situação</label>
       <select id="nt-sit" className="inp" value={situation} onChange={e=>setSituation(e.target.value as 'todo'|'waiting')}><option value="todo">A fazer</option><option value="waiting">Aguardando retorno</option></select>
      </div>
     </div>
     <TaskPersonField value={personName} onChange={setPersonName} people={people} required={situation==='waiting'} label={situation==='waiting'?'De quem depende':'Pessoa envolvida'}/>
     {situation==='waiting'&&<div className="f"><label className="lab" htmlFor="nt-follow">Acompanhar em</label><input id="nt-follow" className="inp" name="followUp" type="date" required/></div>}
+    <div className="f"><label className="lab" htmlFor="nt-link">Link de referência</label><input id="nt-link" className="inp" name="link" type="url" pattern="https?://.*" placeholder="https://"/></div>
     <label style={{display:'flex',alignItems:'center',gap:8}}><input className="cb" type="checkbox" name="focus"/>Marcar como foco do dia</label>
    </div>
   </details>
@@ -108,16 +117,18 @@ export function NewTaskDialog({defaultPerson,defaultDue,labels,people,ensurePers
  </ModalShell>;
 }
 
-type ReserveProps={taskTitle:string;day:string;time:string;minDay:string;warning:string;staleCalendar:boolean;message:string;onDay:(value:string)=>void;onTime:(value:string)=>void;onClose:()=>void;onReserve:(day:string,time:string)=>void};
+type ReserveProps={taskTitle:string;day:string;time:string;minDay:string;warning:string;staleCalendar:boolean;message:string;onDay:(value:string)=>void;onTime:(value:string)=>void;duration:string;onDuration:(value:string)=>void;onClose:()=>void;onReserve:(day:string,time:string)=>void};
 
-export function ReserveDialog({taskTitle,day,time,minDay,warning,staleCalendar,message,onDay,onTime,onClose,onReserve}:ReserveProps){
+export function ReserveDialog({taskTitle,day,time,minDay,warning,staleCalendar,message,onDay,onTime,duration,onDuration,onClose,onReserve}:ReserveProps){
  return <ModalShell title="Reservar um horário" description={taskTitle} onClose={onClose} formId="reserve-form" onSubmit={e=>{e.preventDefault();onReserve(day,time);}}
   hint="Fora da jornada ou em horários ocupados, você recebe um aviso e pode reservar."
   footer={<><button type="button" className="btn" onClick={onClose}>Cancelar</button><button type="submit" form="reserve-form" className="btn btn-p">Reservar horário</button></>}>
-  <div className="tc-grid2">
+  <div className="tc-grid3 tc-grid-stack">
    <div className="f"><label className="lab" htmlFor="rv-day">Dia</label><input id="rv-day" className="inp" name="day" type="date" required min={minDay} value={day} onChange={e=>onDay(e.target.value)}/></div>
    <div className="f"><label className="lab" htmlFor="rv-time">Horário</label><input id="rv-time" data-autofocus className="inp" name="time" type="time" required value={time} onChange={e=>onTime(e.target.value)}/></div>
+   <div className="f"><label className="lab" htmlFor="rv-min">Duração</label><DurationSelect id="rv-min" value={duration} onChange={onDuration}/></div>
   </div>
+  {!duration&&<p className="desc">Sem estimativa, a reserva ocupa 30 min.</p>}
   {warning&&<p className="reservation-warning desc" role="status" style={{color:'var(--tc-warn)'}}>{warning}</p>}
   {staleCalendar&&<p className="reservation-warning desc" style={{color:'var(--tc-warn)'}}>A agenda pode ter compromissos ainda não sincronizados. A reserva manual continua disponível.</p>}
   {message&&<p className="desc" role="status">{message}</p>}

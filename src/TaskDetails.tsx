@@ -8,7 +8,8 @@ import {LabelChips} from './ui-kit/LabelChips';
 import {Seg} from './ui-kit/Seg';
 import {Sw} from './ui-kit/Sw';
 import {priorities,type Priority} from './priority';
-import {durationOptions} from './TaskDialogs';
+import {DurationSelect} from './ui-kit/DurationSelect';
+import {durationValue,readDuration} from './duration';
 import {dateKey} from './taskView';
 import {type Task,safeLink,primaryPerson,composePeople} from './task';
 import type {Features} from './features';
@@ -36,7 +37,6 @@ export function TaskDetails({features,task,onClose,onSave,onComplete,onReopen,on
  const requestClose=()=>{if(saving)return;if(dirty)setConfirmDiscard(true);else onClose();};
  const touch=()=>{setSaved(false);setDirty(true);};
  const waiting=situation==='waiting';
- const durations=durationOptions.includes(task.minutes)?durationOptions:[...durationOptions,task.minutes].sort((a,b)=>a-b);
 
  useEffect(()=>{
   const previous=document.activeElement as HTMLElement|null;
@@ -63,7 +63,7 @@ export function TaskDetails({features,task,onClose,onSave,onComplete,onReopen,on
     title,
     priority:String(data.get('priority')||'none') as Priority,
     area,
-    minutes:Number(data.get('minutes')),
+    ...readDuration(data.get('minutes')),
     due:String(data.get('due')||''),
     description:String(data.get('description')||''),
     link:link.trim(),
@@ -102,7 +102,7 @@ export function TaskDetails({features,task,onClose,onSave,onComplete,onReopen,on
     <hr className="sep"/>
     <div className="tc-grid2">
      <div className="f"><label className="lab" htmlFor="td-due">Prazo</label><input id="td-due" className="inp" name="due" type="date" defaultValue={task.due}/></div>
-     <div className="f"><label className="lab" htmlFor="td-min">Duração</label><select id="td-min" className="inp" name="minutes" defaultValue={task.minutes}>{durations.map(m=><option key={m} value={m}>{m} min</option>)}</select></div>
+     <div className="f"><label className="lab" htmlFor="td-min">Duração</label><DurationSelect id="td-min" name="minutes" defaultValue={durationValue(task)}/></div>
      <div className="f"><label className="lab" htmlFor="td-prio">Prioridade</label><select id="td-prio" className="inp" name="priority" defaultValue={task.priority??'none'}>{priorities.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select></div>
      <div className="f"><label className="lab" htmlFor="td-sit">Situação</label><select id="td-sit" className="inp" value={situation} disabled={task.done} onChange={e=>{setSituation(e.target.value as 'todo'|'waiting');touch();}}><option value="todo">A fazer</option><option value="waiting">Aguardando retorno</option></select></div>
     </div>
@@ -134,7 +134,7 @@ export function TaskDetails({features,task,onClose,onSave,onComplete,onReopen,on
          </>}
      </div>}
     </div>
-    <span style={{flex:1,fontSize:12,color:'var(--tc-warn)'}} role="status">{dirty?'● Alterações não salvas':saved?<span style={{color:'var(--muted-foreground)'}}>Alterações salvas.</span>:''}</span>
+    <span style={{flex:1,fontSize:13,color:'var(--tc-warn)'}} role="status">{dirty?'● Alterações não salvas':saved?<span style={{color:'var(--muted-foreground)'}}>Alterações salvas.</span>:''}</span>
     <button type="button" className="btn" disabled={saving} onClick={requestClose}>Cancelar</button>
     <button type="submit" form="task-editor" className="btn btn-p" disabled={saving}>{saving?'Salvando…':'Salvar alterações'}</button>
     {error&&<p className="desc" role="alert" style={{flexBasis:'100%',color:'var(--tc-danger)'}}>{error}</p>}

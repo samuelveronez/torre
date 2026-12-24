@@ -5,6 +5,7 @@ import type {Label} from '../features';
 import type {Task} from '../task';
 import {statusText} from './DayTasks';
 import {followUpText} from './dayModel';
+import {durationText,titleWithDuration} from '@/duration';
 
 type Props={
  task:Task;
@@ -24,7 +25,7 @@ function startDrag(e:React.DragEvent,task:Task){
  writeTaskDrag(e.dataTransfer,[task.id]);
  const ghost=document.createElement('div');
  ghost.className='task-drag-ghost';
- ghost.textContent=`${task.title} · ${task.minutes} min`;
+ ghost.textContent=titleWithDuration(task);
  document.body.appendChild(ghost);
  e.dataTransfer.setDragImage(ghost,12,12);
  setTimeout(()=>ghost.remove(),0);
@@ -54,7 +55,7 @@ export function DayRow({task,labels,day,showArea,featured,isNew,onOpen,onComplet
     {task.syncError&&<span role="alert" className="dh-danger">{task.syncError}</span>}
    </div>
   </div>
-  <span className="dh-duration">{task.minutes} min</span>
+  <span className="dh-duration">{durationText(task)}</span>
   {!task.done&&<button type="button" className="btn btn-g btn-sm btn-i dh-target" aria-pressed={focused} aria-label={`${focused?'Retirar do foco':'Escolher como foco'}: ${task.title}`} title={focused?'Retirar do foco':'Escolher como foco'} onClick={()=>onFocus(task)}><Target size={16} aria-hidden="true"/></button>}
   <TaskActionMenu task={task} onOpen={onOpen} onPlan={onPlan} focused={focused} onFocus={task.done?undefined:()=>onFocus(task)}/>
  </article>;

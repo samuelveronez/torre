@@ -20,11 +20,11 @@ function AttachmentItem({attachment:a,features}:{attachment:Attachment;features:
  return <div className="tc-filerow attachment-item" style={{flexWrap:'wrap'}}>
   <FileText size={16} color="var(--muted-foreground)" aria-hidden="true"/>
   <span style={{flex:1,minWidth:0,overflowWrap:'anywhere'}}>{a.name}</span>
-  <span className="desc" style={{fontSize:12,color:failed?'var(--tc-danger)':undefined}}>{uploaded?'Anexado':failed?'Falha no upload':'Upload pendente'}</span>
+  <span className="desc" style={{fontSize:13,color:failed?'var(--tc-danger)':undefined}}>{uploaded?'Anexado':failed?'Falha no upload':'Upload pendente'}</span>
   <button type="button" className="btn btn-g btn-sm" disabled={features.working} aria-label={`${label} ${a.name}`} onClick={act}>
    {uploaded?<Download size={14} aria-hidden="true"/>:<RotateCcw size={14} aria-hidden="true"/>}{label}
   </button>
   {!uploaded&&<input ref={input} hidden type="file" aria-label={`Reenviar ${a.name}`} tabIndex={-1} onChange={e=>{const file=e.target.files?.[0];if(file)void features.run(()=>features.upload(a,file));e.target.value='';}}/>}
-  {a.error&&<details style={{flexBasis:'100%'}}><summary className="desc" style={{cursor:'pointer',fontSize:12}}>Detalhes do erro</summary><p className="desc" style={{fontSize:12,overflowWrap:'anywhere',paddingTop:4}}>{a.error}</p></details>}
+  {a.error&&<details style={{flexBasis:'100%'}}><summary className="desc" style={{cursor:'pointer',fontSize:13}}>Detalhes do erro</summary><p className="desc" style={{fontSize:13,overflowWrap:'anywhere',paddingTop:4}}>{a.error}</p></details>}
  </div>;
 }

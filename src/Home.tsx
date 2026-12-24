@@ -1,3 +1,4 @@
+import {estimateSummary} from '@/duration';
 import type {Hours} from './useCloudData';
 import {useAgendaRange} from './AgendaRange';
 import {hiddenReservationCount} from './reservationVisibility';
@@ -64,7 +65,7 @@ export default function Home({filters,hours,onFocus,allTasks,onClearFilters,show
   </div>
   {filters}
   <HiddenReservations count={hiddenReservationCount(allTasks,tasks,[date])} onClear={onClearFilters}/>
-  <SummaryCards planned={taskCount} plannedMinutes={plannedTasks.reduce((sum,t)=>sum+t.minutes,0)} late={groups.late.length} focusCount={focusRows.length} focusTitle={focusRows[0]?.title??''} events={events.length} nextEvent={nextEvent?`Próximo às ${clock(Date.parse(nextEvent.start_at))}`:events.length?'Sem próximos hoje':'Nenhum compromisso'}/>
+  <SummaryCards planned={taskCount} plannedMinutes={estimateSummary(plannedTasks).minutes} unestimated={estimateSummary(plannedTasks).unestimated} late={groups.late.length} focusCount={focusRows.length} focusTitle={focusRows[0]?.title??''} events={events.length} nextEvent={nextEvent?`Próximo às ${clock(Date.parse(nextEvent.start_at))}`:events.length?'Sem próximos hoje':'Nenhum compromisso'}/>
   <div className="tabs tc-daytabs" role="tablist" aria-label="Visão de Meu dia">
    <button role="tab" aria-selected={tab==='tasks'} onClick={()=>setTab('tasks')}>Tarefas</button>
    <button role="tab" aria-selected={tab==='agenda'} onClick={()=>setTab('agenda')}>Agenda</button>

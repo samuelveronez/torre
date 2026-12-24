@@ -21,7 +21,7 @@ export function BulkActions({tasks,features,onClear,onApply,onClassify}:{tasks:T
    {action==='area'&&field('area','Área',id=><select id={id} className="inp" value={area} onChange={e=>setArea(e.target.value as Task['area'])}><option>Pessoal</option><option>Profissional</option></select>,'Ao mudar de área, a reserva existente será retirada.')}
    {action==='priority'&&field('priority','Prioridade',id=><select id={id} className="inp" value={priority} onChange={e=>setPriority(e.target.value as Priority)}>{priorities.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select>)}
    {action==='due'&&field('due','Prazo',id=><input id={id} className="inp" type="date" value={date} onChange={e=>setDate(e.target.value)}/>,'Vazio retira o prazo.')}
-   {action==='minutes'&&field('minutes','Duração (min)',id=><input id={id} className="inp" type="number" min={5} max={480} step={5} required value={minutes} onChange={e=>setMinutes(Number(e.target.value))}/>,'Reservas existentes serão retiradas.')}
+   {action==='minutes'&&field('minutes','Duração (min)',id=><input id={id} className="inp" type="number" min={5} max={480} step={5} required value={minutes} onChange={e=>setMinutes(Number(e.target.value))}/>,'Marca a duração como estimada. Reservas existentes serão retiradas.')}
    {action==='situation'&&<>
     {field('situation','Situação',id=><select id={id} className="inp" value={situation} onChange={e=>setSituation(e.target.value as 'todo'|'waiting')}><option value="todo">A fazer</option><option value="waiting">Aguardando retorno</option></select>)}
     {situation==='waiting'&&<>

@@ -18,7 +18,7 @@ const key=offset=>{
  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 };
 const row=(id,title,fields={})=>({
- id,user_id:userId,title,description:'',area:'professional',duration_minutes:30,status:'todo',source:'torre',priority:'none',
+ id,user_id:userId,title,description:'',area:'professional',duration_minutes:30,duration_estimated:fields.duration_minutes!==undefined,status:'todo',source:'torre',priority:'none',
  due_date:null,focus_date:null,waiting_for:null,follow_up_date:null,completed_at:null,created_at:'2026-10-05T00:00:00Z',capture_position:0,...fields,
 });
 
@@ -157,9 +157,32 @@ async function behaviour(){
  await page.keyboard.press('c');
  assert.equal(await page.getByRole('dialog',{name:'Captura rápida'}).count(),0,'C não abre captura sobre um diálogo');
  await page.getByLabel('Tarefa',{exact:true}).fill('Criada pela Home');
+ await page.getByLabel('Descrição',{exact:true}).fill('Contexto visível');
  await page.getByRole('button',{name:'Criar tarefa',exact:true}).click();
  await page.getByRole('region',{name:'Hoje'}).getByRole('button',{name:'Editar Criada pela Home'}).waitFor();
  await saved();
+ const created=tables.torre_tasks.find(t=>t.title==='Criada pela Home');
+ assert.equal(created.description,'Contexto visível');
+ assert.equal(created.duration_estimated,false);
+ const createdRow=page.locator(`[data-task-id="${created.id}"]`);
+ assert.equal(await createdRow.getByText('30 min').count(),0,'sem estimativa, a linha não mostra tempo');
+ assert(await context2.getByText('sem estimativa').isVisible());
+
+ await createdRow.getByRole('button',{name:'Editar Criada pela Home'}).click();
+ await page.getByLabel('Duração',{exact:true}).selectOption('30');
+ await page.getByRole('button',{name:'Salvar alterações',exact:true}).click();
+ await saved();
+ await page.getByRole('button',{name:'Fechar detalhes',exact:true}).click();
+ await createdRow.getByText('30 min').waitFor();
+ assert.equal(created.duration_estimated,true);
+
+ await page.getByRole('button',{name:'Profissional',exact:true}).first().click();
+ await page.getByRole('button',{name:'Nova tarefa',exact:true}).click();
+ assert.equal(await page.getByRole('dialog').getByRole('button',{name:'Profissional',exact:true}).getAttribute('aria-pressed'),'true');
+ await page.getByRole('button',{name:'Retirar prazo'}).click();
+ assert.equal(await page.getByRole('textbox',{name:'Prazo',exact:true}).inputValue(),'');
+ await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+ await page.getByRole('button',{name:'Limpar filtros'}).click();
 
  await page.keyboard.press('Control+k');
  await page.keyboard.type('contrato');

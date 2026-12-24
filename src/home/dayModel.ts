@@ -1,6 +1,7 @@
 import {priorityRank} from '../priority';
 import type {Task} from '../task';
 import {dateKey,dayGroups} from '../taskView';
+import {compareDuration,estimateSummary} from '../duration';
 
 export type DayView='all'|'focus'|'waiting'|'late'|'done';
 export type DayOrder='due'|'duration'|'priority';
@@ -14,7 +15,9 @@ export type DayOverview={
  waitingLate:Task[];
  planned:Task[];
  completed:Task[];
+ /** Soma só do que tem estimativa. */
  plannedMinutes:number;
+ unestimated:number;
 };
 
 /** Everything the day screen shows, derived from real tasks. Completed counts what was finished on that calendar day. */
@@ -28,6 +31,7 @@ export function dayOverview(tasks:Task[],date:Date):DayOverview{
   .filter(t=>t.done&&t.completedAt&&dateKey(new Date(t.completedAt))===day)
   .sort((a,b)=>Date.parse(b.completedAt!)-Date.parse(a.completedAt!));
  const waiting=planned.filter(t=>t.situation==='waiting');
+ const time=estimateSummary(planned);
  return {
   day,
   focus,
@@ -38,7 +42,8 @@ export function dayOverview(tasks:Task[],date:Date):DayOverview{
   waitingLate:waiting.filter(t=>t.followUp&&t.followUp<day),
   planned,
   completed,
-  plannedMinutes:planned.reduce((sum,t)=>sum+t.minutes,0),
+  plannedMinutes:time.minutes,
+  unestimated:time.unestimated,
  };
 }
 
@@ -54,7 +59,7 @@ export function followUpText(followUp:string,day:string):{text:string;late:boole
 
 /** Orders one group. "due" keeps the order the group already has (reservation time, due date, follow-up date). */
 export function orderTasks(rows:Task[],order:DayOrder):Task[]{
- if(order==='duration')return [...rows].sort((a,b)=>a.minutes-b.minutes);
+ if(order==='duration')return [...rows].sort(compareDuration);
  if(order==='priority')return [...rows].sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority));
  return rows;
 }

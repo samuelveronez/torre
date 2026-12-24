@@ -2,8 +2,8 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 @theme inline {--color-background:var(--background);--color-foreground:var(--foreground);--color-primary:var(--primary);--color-primary-foreground:var(--primary-foreground);--color-muted:var(--muted);--color-muted-foreground:var(--muted-foreground);--color-accent:var(--accent);--color-accent-foreground:var(--accent-foreground);--color-border:var(--border);--color-input:var(--input);--color-ring:var(--ring);--color-card:var(--card);--color-card-foreground:var(--card-foreground);--color-popover:var(--popover);--color-popover-foreground:var(--popover-foreground);--color-secondary:var(--secondary);--color-secondary-foreground:var(--secondary-foreground);--color-destructive:var(--destructive);--radius-md:var(--radius);--radius-lg:10px}
-:root{--brand:#0176d3;--background:#fff;--foreground:#18181b;--primary:#0176d3;--primary-foreground:#fff;--muted:#f4f4f5;--muted-foreground:#71717a;--accent:#eaf3fc;--border:#e4e4e7;--accent-foreground:var(--foreground);--card:var(--background);--card-foreground:var(--foreground);--popover:var(--background);--popover-foreground:var(--foreground);--secondary:var(--muted);--secondary-foreground:var(--foreground);--destructive:#b91c1c;--input:var(--border);--ring:var(--primary);--radius:6px;font-family:'Segoe UI',Arial,sans-serif;background:#fafafa;color:var(--foreground)}
-[data-theme=dark]{--background:#18181b;--foreground:#f4f4f5;--primary:#79b8ff;--primary-foreground:#10263e;--muted:#27272a;--muted-foreground:#a1a1aa;--accent:#20344a;--border:#3f3f46;background:#09090b;color:var(--foreground)}
+:root{--brand:#0176d3;--page:#f3f4f6;--background:#fcfcfd;--foreground:#242a33;--primary:#0168bb;--primary-foreground:#fff;--muted:#e6e9ee;--muted-foreground:#525c6b;--accent:#e1edf9;--border:#d8dde4;--accent-foreground:var(--foreground);--card:var(--background);--card-foreground:var(--foreground);--popover:var(--background);--popover-foreground:var(--foreground);--secondary:var(--muted);--secondary-foreground:var(--foreground);--destructive:#b91c1c;--input:var(--border);--ring:var(--primary);--radius:6px;font-family:'Segoe UI',Arial,sans-serif;background:var(--page);color:var(--foreground)}
+[data-theme=dark]{--page:#16191f;--background:#1d2128;--foreground:#dfe3ea;--primary:#79b8ff;--primary-foreground:#10263e;--muted:#2a303a;--muted-foreground:#aab3c0;--accent:#22364d;--border:#3a424f;background:var(--page);color:var(--foreground)}
 body{background:inherit;color:inherit}.app-shell :is(h1,h2,h3,strong){color:var(--foreground)}
 
 
@@ -49,7 +49,7 @@ body{background:inherit;color:inherit}.app-shell :is(h1,h2,h3,strong){color:var(
 
 
 :root .app-shell main{background:transparent}
-:root .app-shell{background:#fafafa}[data-theme=dark] .app-shell{background:#09090b}
+:root .app-shell{background:var(--page)}
 @media(max-width:767px){:root [data-slot=dialog-content].quick-capture-dialog{padding:16px}:root [data-slot=sheet-content].task-details{width:100vw}}
 
 :root .app-shell .card-head{background:var(--background);border-color:var(--border)}

@@ -1,3 +1,4 @@
+import {durationText,titleWithDuration} from '@/duration';
 import {useState,type ReactNode} from 'react';
 import {Target} from 'lucide-react';
 import {TaskActionMenu} from '../TaskActionMenu';
@@ -29,7 +30,7 @@ export function DayTaskRow({task:t,features,day,isNew,onOpen,onComplete,onPlan,o
   writeTaskDrag(e.dataTransfer,[t.id]);
   const ghost=document.createElement('div');
   ghost.className='task-drag-ghost';
-  ghost.textContent=`${t.title} · ${t.minutes} min`;
+  ghost.textContent=titleWithDuration(t);
   document.body.appendChild(ghost);
   e.dataTransfer.setDragImage(ghost,12,12);
   setTimeout(()=>ghost.remove(),0);
@@ -38,9 +39,9 @@ export function DayTaskRow({task:t,features,day,isNew,onOpen,onComplete,onPlan,o
   <input className="cb" style={{marginTop:3}} type="checkbox" checked={t.done} disabled={t.done} aria-label={`Concluir ${t.title}`} onChange={()=>onComplete(t.id)}/>
   <div style={{flex:1,minWidth:0}}>
    <button className="trk-title" aria-label={`Editar ${t.title}`} onClick={()=>onOpen(t.id)}>{t.title}</button>
-   <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 8px',marginTop:4,fontSize:12,color:'var(--muted-foreground)'}}>
+   <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 8px',marginTop:4,fontSize:13,color:'var(--muted-foreground)'}}>
     <span className="badge b-s"><span className="dot" style={{background:t.area==='Profissional'?'var(--primary)':'#8755ad'}}/>{t.area}</span>
-    <span>{t.minutes} min</span>
+    {durationText(t)&&<span>{durationText(t)}</span>}
     {priority&&<span className={'badge '+tone}>{priority}</span>}
     {labels.map(l=><span key={l.id} style={{display:'inline-flex',alignItems:'center',gap:4}}><span className="dot" style={{background:l.color}}/>{l.name}</span>)}
     {status.text&&<span style={{color:status.color}}>{status.text}</span>}
@@ -66,7 +67,7 @@ export function DayGroup({title,rows,color,renderRow}:GroupProps){
   <div className="gl" style={{color}}><span>{title}</span><span style={{color:'var(--muted-foreground)'}}>{rows.length}</span></div>
   {visible.map(renderRow)}
   {rows.length>6&&<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:'8px 16px'}}>
-   <span className="desc" style={{fontSize:12}}>Mostrando {visible.length} de {rows.length}</span>
+   <span className="desc" style={{fontSize:13}}>Mostrando {visible.length} de {rows.length}</span>
    <button className="btn btn-sm" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Mostrar menos':`Ver todas (${rows.length})`}</button>
   </div>}
  </section>;

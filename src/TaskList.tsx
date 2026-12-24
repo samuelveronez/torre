@@ -1,3 +1,4 @@
+import {compareDuration,durationText,titleWithDuration} from '@/duration';
 import {useEffect,useState} from 'react';
 import {Plus} from 'lucide-react';
 import {priorities,priorityRank} from './priority';
@@ -49,7 +50,7 @@ function groupOf(task:Task,today:string){
  return diff<0?'late':diff===0?'today':diff===1?'tomorrow':'later';
 }
 const groupNames:Record<string,string>={late:'Atrasadas',today:'Hoje',tomorrow:'Amanhã',later:'Depois',none:'Sem data'};
-const groupColors:Record<string,string>={late:'var(--tc-danger)',today:'#15803d'};
+const groupColors:Record<string,string>={late:'var(--tc-danger)',today:'var(--tc-b-g-fg)'};
 const groupOrder=['late','today','tomorrow','later','none'];
 
 function dueText(task:Task,today:string){
@@ -77,7 +78,7 @@ export function TaskList(props:Props){
  const counts:Record<Tab,number>={open:open.length,waiting:waiting.length,done:done.length};
 
  const inTab=(t:Task)=>tab==='done'?t.done:tab==='waiting'?!t.done&&t.situation==='waiting':!t.done&&(situation==='all'||(situation==='todo'?t.situation!=='waiting':t.situation==='waiting'));
- const bySort=(a:Task,b:Task)=>sort==='Prioridade'?priorityRank(a.priority)-priorityRank(b.priority)||newest(a,b):sort==='Mais recentes'?newest(a,b):sort==='Mais antigas'?-newest(a,b):sort==='Duração'?a.minutes-b.minutes:sort==='Nome'?a.title.localeCompare(b.title,'pt-BR'):sort==='Acompanhamento'?(a.followUp||'9999').localeCompare(b.followUp||'9999'):(a.due||'9999').localeCompare(b.due||'9999')||newest(a,b);
+ const bySort=(a:Task,b:Task)=>sort==='Prioridade'?priorityRank(a.priority)-priorityRank(b.priority)||newest(a,b):sort==='Mais recentes'?newest(a,b):sort==='Mais antigas'?-newest(a,b):sort==='Duração'?compareDuration(a,b):sort==='Nome'?a.title.localeCompare(b.title,'pt-BR'):sort==='Acompanhamento'?(a.followUp||'9999').localeCompare(b.followUp||'9999'):(a.due||'9999').localeCompare(b.due||'9999')||newest(a,b);
  const filtered=matching.filter(t=>priorityFilter==='all'||(t.priority??'none')===priorityFilter).filter(inTab).sort(bySort);
  const visibleIds=filtered.map(t=>t.id);
  const ids=selection.filter(id=>visibleIds.includes(id));
@@ -102,7 +103,7 @@ export function TaskList(props:Props){
   </div>
   <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
    <div className="tabs" role="tablist" aria-label="Situação das tarefas">
-    {(Object.keys(tabNames) as Tab[]).map(key=><button key={key} role="tab" aria-selected={tab===key} onClick={()=>setTab(key)}>{tabNames[key]}<span style={{marginLeft:4,fontSize:12,color:'var(--muted-foreground)'}}>{counts[key]}</span></button>)}
+    {(Object.keys(tabNames) as Tab[]).map(key=><button key={key} role="tab" aria-selected={tab===key} onClick={()=>setTab(key)}>{tabNames[key]}<span style={{marginLeft:4,fontSize:13,color:'var(--muted-foreground)'}}>{counts[key]}</span></button>)}
    </div>
    <span className="tc-spacer" style={{flex:1}}/>
    <select className="inp tc-fsel" style={{width:160}} aria-label="Prioridade" value={priorityFilter} onChange={e=>setPriorityFilter(e.target.value)}>
@@ -158,7 +159,7 @@ function TaskTableRow({task:t,features,today,theme,isNew,selecting,selected,onTo
   writeTaskDrag(e.dataTransfer,[t.id]);
   const ghost=document.createElement('div');
   ghost.className='task-drag-ghost';
-  ghost.textContent=`${t.title} · ${t.minutes} min`;
+  ghost.textContent=titleWithDuration(t);
   document.body.appendChild(ghost);
   e.dataTransfer.setDragImage(ghost,12,12);
   setTimeout(()=>ghost.remove(),0);
@@ -169,7 +170,7 @@ function TaskTableRow({task:t,features,today,theme,isNew,selecting,selected,onTo
    : <input className="cb" style={{marginTop:3}} type="checkbox" checked={t.done} aria-label={`${t.done?'Reabrir':'Concluir'} ${t.title}`} onChange={()=>t.done?onReopen(t.id):onComplete(t.id)}/>}
   <div style={{flex:1,minWidth:0}}>
    <button className="trk-title" aria-label={`Editar ${t.title}`} onClick={()=>onOpen(t.id)}>{t.title}</button>
-   <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 8px',marginTop:4,fontSize:12,color:'var(--muted-foreground)'}}>
+   <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 8px',marginTop:4,fontSize:13,color:'var(--muted-foreground)'}}>
     <span className="badge b-s"><span className="dot" style={{background:t.area==='Profissional'?'var(--primary)':'#8755ad'}}/>{t.area}</span>
     {labels.map(l=><span key={l.id} style={{display:'inline-flex',alignItems:'center',gap:4}}><span className="dot" style={{background:l.color}}/>{l.name}</span>)}
     {t.situation==='waiting'&&<span>Aguardando · {t.waitingFor}{t.followUp?` · acompanhar ${new Date(t.followUp+'T12:00').toLocaleDateString('pt-BR')}`:''}</span>}
@@ -180,12 +181,12 @@ function TaskTableRow({task:t,features,today,theme,isNew,selecting,selected,onTo
     {t.syncError&&<span role="alert" style={{color:'var(--tc-danger)'}}>{t.syncError}</span>}
     <span className="trk-inline" style={{color:overdue?'var(--tc-danger)':undefined}}>{due}</span>
     {priority&&<span className={'badge trk-inline '+priorityTone}>{priority}</span>}
-    <span className="trk-inline">{t.minutes} min</span>
+    {durationText(t)&&<span className="trk-inline">{durationText(t)}</span>}
    </div>
   </div>
   <span className="trk-col-due" style={{color:overdue?'var(--tc-danger)':'var(--foreground)'}}>{due}</span>
   <span className="trk-col-prio">{priority&&<span className={'badge '+priorityTone}>{priority}</span>}</span>
-  <span className="trk-col-min">{t.minutes} min</span>
+  <span className="trk-col-min">{durationText(t)||<span title="Sem estimativa" style={{color:'var(--muted-foreground)'}}>—</span>}</span>
   <TaskActionMenu task={t} onOpen={onOpen} onPlan={onPlan}/>
  </article>;
 }

@@ -1,3 +1,4 @@
+import {defaultMinutes} from '@/duration';
 import {useEffect,useRef,useState} from 'react';
 import {MessageSquare,Plus,Sparkles,ExternalLink,Pencil,Trash2} from 'lucide-react';
 import {supabase} from './supabase';
@@ -111,7 +112,7 @@ export function Conversations({focus,userId,tasks,aiEnabled,onOpenTask,onRefresh
    <div style={{display:'flex',flexDirection:'column',gap:2}}>
     {people.map(p=>{const chosen=person?.id===p.id;const last=lastFor(p.id);const waiting=pendingFor(p.id);return <button className={`tc-person conversation-person-open ${chosen?'selected':''}`} key={p.id} aria-label={p.name} aria-current={chosen?'true':undefined} disabled={busy} onClick={()=>{peopleScroll.current=window.scrollY;void open(p.id);}}>
      <span className="tc-avatar-sm" aria-hidden="true">{initials(p.name)}</span>
-     <span style={{flex:1,minWidth:0}}><span style={{display:'block',fontSize:14,fontWeight:chosen?600:500,overflowWrap:'anywhere'}}>{p.name}</span><span style={{display:'block',fontSize:12,color:'var(--muted-foreground)'}}>{last?`Última: ${shortDate(last.conversation_date)}`:'Sem conversas'}</span></span>
+     <span style={{flex:1,minWidth:0}}><span style={{display:'block',fontSize:14,fontWeight:chosen?600:500,overflowWrap:'anywhere'}}>{p.name}</span><span style={{display:'block',fontSize:13,color:'var(--muted-foreground)'}}>{last?`Última: ${shortDate(last.conversation_date)}`:'Sem conversas'}</span></span>
      {waiting>0&&<span className="badge b-a" title="Combinados pendentes" aria-hidden="true">{waiting}</span>}
     </button>;})}
     {loading&&<p className="desc">Carregando conversas…</p>}
@@ -179,10 +180,10 @@ export function Conversations({focus,userId,tasks,aiEnabled,onOpenTask,onRefresh
           <label className="f"><span className="lab">Prazo (opcional)</span><input className="inp" type="date" value={a.due} onChange={e=>updateAgreement(a.id,{due:e.target.value})}/></label>
           {a.owner==='other'
            ? <><TaskPersonField label="De quem depende?" required allowNew={false} people={people} value={a.person} onChange={value=>updateAgreement(a.id,{person:value})}/>
-              <label className="f"><span className="lab">Quando acompanhar?</span><input className="inp" type="date" aria-label="Quando acompanhar?" value={a.followUp} onChange={e=>updateAgreement(a.id,{followUp:e.target.value,followUpSuggested:false})}/>{a.followUpSuggested&&<small className="desc">Data sugerida: uma semana após a conversa.</small>}{a.followUp&&a.followUp<conversationToday()&&<small className="conversation-warning" style={{color:'var(--tc-warn)',fontSize:12}}>Acompanhamento vencido. Revise a data.</small>}</label></>
-           : <label className="f"><span className="lab">Duração (minutos)</span><input className="inp" type="number" min={5} max={480} step={5} value={a.minutes} onChange={e=>updateAgreement(a.id,{minutes:Number(e.target.value)})}/></label>}
+              <label className="f"><span className="lab">Quando acompanhar?</span><input className="inp" type="date" aria-label="Quando acompanhar?" value={a.followUp} onChange={e=>updateAgreement(a.id,{followUp:e.target.value,followUpSuggested:false})}/>{a.followUpSuggested&&<small className="desc">Data sugerida: uma semana após a conversa.</small>}{a.followUp&&a.followUp<conversationToday()&&<small className="conversation-warning" style={{color:'var(--tc-warn)',fontSize:13}}>Acompanhamento vencido. Revise a data.</small>}</label></>
+           : <label className="f"><span className="lab">Duração em minutos (opcional)</span><input className="inp" type="number" min={5} max={480} step={5} placeholder="Sem estimativa" value={a.minutesEstimated||a.minutes!==defaultMinutes?a.minutes:''} onChange={e=>updateAgreement(a.id,{minutes:Number(e.target.value)||defaultMinutes,minutesEstimated:!!e.target.value})}/></label>}
           <label className="conversation-checkbox" style={{gridColumn:'1 / -1',display:'flex',flexDirection:'row',alignItems:'center',gap:8,fontSize:13}}><input className="cb" type="checkbox" checked={a.createTask} onChange={e=>updateAgreement(a.id,{createTask:e.target.checked})}/> Criar na Torre</label>
-          {a.owner==='unknown'&&<small className="conversation-warning" style={{gridColumn:'1 / -1',color:'var(--tc-warn)',fontSize:12}}>Confirme quem age antes de criar uma tarefa.</small>}
+          {a.owner==='unknown'&&<small className="conversation-warning" style={{gridColumn:'1 / -1',color:'var(--tc-warn)',fontSize:13}}>Confirme quem age antes de criar uma tarefa.</small>}
           <div style={{gridColumn:'1 / -1'}}><button type="button" className="btn btn-g btn-sm btn-d" onClick={()=>edit({...current,agreements:current.agreements.filter(x=>x.id!==a.id)})}>Remover combinado</button></div>
          </>}
         {a.sourceText&&<details style={{gridColumn:'1 / -1'}}><summary className="desc" style={{cursor:'pointer'}}>Texto de origem</summary><p className="conversation-text">{a.sourceText}</p></details>}</article>;})}
