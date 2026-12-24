@@ -164,7 +164,7 @@ tests.push({name:'Jornada aceita minutos quebrados e desconta o almoço da capac
  hours[1].lunch={enabled:true,start:7,end:8};
  assert.equal(dayLoad(new Date('2026-10-19T12:00:00'),hours,[]).capacity,9.5*60);
 }});
-const {dayOverview,featuredPosition,formatMinutes,orderFocus,orderTasks}=await import('../../src/home/dayModel.ts');
+const {dayOverview,featuredPosition,followUpText,formatMinutes,orderFocus,orderTasks}=await import('../../src/home/dayModel.ts');
 const dayTask=(id,fields={})=>({id,title:id,area:'Pessoal',minutes:30,due:'',source:'Torre',done:false,...fields});
 tests.push({name:'Nova Home separa grupos sem repetir tarefa e conta concluídas pelo dia real',run(){
  const date=new Date('2026-10-05T12:00:00');
@@ -199,6 +199,20 @@ tests.push({name:'Nova Home ordena sem alterar a lista e mantém o destaque esco
  assert.equal(featuredPosition(rows,'concluída'),0);
  assert.equal(formatMinutes(0),'0 min');
  assert.equal(formatMinutes(135),'2 h 15 min');
+}});
+tests.push({name:'Nova Home sinaliza acompanhamento vencido, sem marcar o de hoje ou sem data',run(){
+ const rows=[
+  dayTask('vencido',{situation:'waiting',followUp:'2026-10-02'}),
+  dayTask('hoje',{situation:'waiting',followUp:'2026-10-05'}),
+  dayTask('sem data em foco',{situation:'waiting',focusDate:'2026-10-05'}),
+ ];
+ const view=dayOverview(rows,new Date('2026-10-05T12:00:00'));
+ assert.equal(view.waiting.length,3);
+ assert.deepEqual(view.waitingLate.map(t=>t.id),['vencido']);
+ assert.deepEqual(followUpText('2026-10-07','2026-12-24'),{text:'Acompanhamento venceu há 78 dias',late:true});
+ assert.deepEqual(followUpText('2026-10-04','2026-10-05'),{text:'Acompanhamento venceu ontem',late:true});
+ assert.deepEqual(followUpText('2026-10-05','2026-10-05'),{text:'Acompanhar hoje',late:false});
+ assert.deepEqual(followUpText('2026-10-09','2026-10-05'),{text:'Acompanhar 09/10',late:false});
 }});
 let failed=0;
 for(const {name,run} of tests){try{await run();console.log('PASS '+name);}catch(error){failed++;console.error('FAIL '+name,error.message);}}

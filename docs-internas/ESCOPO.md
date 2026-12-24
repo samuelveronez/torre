@@ -18,7 +18,7 @@ Reunir pendências e planejar um dia que caiba na agenda em 5 a 15 minutos. Redu
 - Webapp pessoal responsivo: planejar no computador, consultar e capturar no celular, com layout adequado também ao tablet.
 - Menu lateral, busca e seletor de área; menu recolhível no celular. Adaptar menu e controles para preservar legibilidade no tablet.
 - Tarefas é uma visão independente: consultar, editar e concluir sem exigir reserva de horário.
-- Meu dia reúne foco, reservas, lembretes e prazos em uma lista única, sem duplicar tarefas; os motivos aparecem na linha. Atrasadas e acompanhamentos permanecem em grupos separados. A nova Home (padrão desde 24/12/2026) não mostra a agenda, que fica na Agenda semanal; a Home anterior, com tarefas e agenda do mesmo dia, continua disponível por um tempo.
+- Meu dia reúne foco, reservas, lembretes e prazos em uma lista única, sem duplicar tarefas; os motivos aparecem na linha. Atrasadas e acompanhamentos permanecem em grupos separados. Na nova Home, acompanhamentos com data vencida são sinalizados na linha e contados no painel. A nova Home (padrão desde 24/12/2026) não mostra a agenda, que fica na Agenda semanal; a Home anterior, com tarefas e agenda do mesmo dia, continua disponível por um tempo.
 - Agenda semanal com foco opcional em um dia e sugestões de horários com prévia.
 - Filtros por área, situação, prioridade e labels; busca e ordenação por prazo, acompanhamento, duração, nome, prioridade ou inclusão.
 - Filtros de área, label e busca podem ocultar reservas de tarefas fora do filtro, mas a agenda deve avisar claramente que existem reservas ocultas e que a visão não representa toda a ocupação. Oferecer caminho para revelar ou limpar filtros.

@@ -31,6 +31,7 @@ function fixture(theme){
    row('t4','Validar contrato',{due_date:key(-2),priority:'medium',duration_minutes:15}),
    row('t5','Separar documentos pessoais',{due_date:key(0),area:'personal'}),
    row('t6','Confirmar prazo da proposta',{status:'waiting',waiting_for:'Ana',follow_up_date:key(0)}),
+   row('t9','Retorno esquecido',{status:'waiting',waiting_for:'Bruno',follow_up_date:key(-3),priority:'medium'}),
    row('t7','Ideia sem data'),
    row('t8','Tarefa já concluída',{status:'completed',completed_at:new Date().toISOString()}),
   ],
@@ -97,8 +98,18 @@ async function behaviour(){
  await card.getByRole('heading',{name:'Revisar proposta comercial'}).waitFor();
  assert(await page.getByText('Em destaque',{exact:true}).isVisible());
  await context2.getByText('2 tarefas atrasadas').waitFor();
- await context2.getByText('1 retorno para acompanhar').waitFor();
- assert(await context2.getByText('/ 7 concluídas').isVisible());
+ await context2.getByText('2 retornos para acompanhar').waitFor();
+ await context2.getByText('1 acompanhamento vencido').waitFor();
+ const forgotten=page.locator('[data-task-id=t9]');
+ assert.equal(await forgotten.locator('.dh-danger').innerText(),'Acompanhamento venceu há 3 dias');
+ assert.equal(await forgotten.getByText('Média').count(),0,'só a prioridade alta aparece');
+ assert.equal(await page.locator('[data-task-id=t6] .dh-danger').count(),0);
+ assert.equal(await forgotten.getByText('Profissional',{exact:true}).count(),1);
+ await page.getByRole('button',{name:'Profissional',exact:true}).first().click();
+ await forgotten.getByText('Profissional',{exact:true}).waitFor({state:'detached'});
+ await page.getByRole('button',{name:'Limpar filtros'}).click();
+ await forgotten.getByText('Profissional',{exact:true}).waitFor();
+ assert(await context2.getByText('/ 8 concluídas').isVisible());
  assert(await context2.getByText('1 captura').isVisible());
  assert.equal(await page.getByText('Ideia sem data').count(),0);
 

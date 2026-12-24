@@ -17,6 +17,7 @@ type Props={
  inboxCount:number;
  filters:ReactNode;
  filtered:boolean;
+ showArea:boolean;
  onDate:(date:Date)=>void;
  onOpen:(id:string)=>void;
  onComplete:(id:string)=>void;
@@ -33,7 +34,7 @@ type Props={
 const capitalize=(text:string)=>text.charAt(0).toUpperCase()+text.slice(1);
 
 export function DayHome(props:Props){
- const {date,tasks,labels,newIds,inboxCount,filters,filtered,onDate,onOpen,onComplete,onReopen,onPlan,onFocus,onNew,onClearFilters,onInbox,onWeek,onClassic}=props;
+ const {date,tasks,labels,newIds,inboxCount,filters,filtered,showArea,onDate,onOpen,onComplete,onReopen,onPlan,onFocus,onNew,onClearFilters,onInbox,onWeek,onClassic}=props;
  const [view,setView]=useState<DayView>('all');
  const [order,setOrder]=useState<DayOrder>('due');
  const [featuredId,setFeaturedId]=useState('');
@@ -83,7 +84,7 @@ export function DayHome(props:Props){
    <section className="dh-main" aria-label="Execução do dia">
     {featured&&<FocusCard task={featured} position={position} total={focus.length} onNext={()=>setFeaturedId(focus[(position+1)%focus.length].id)} onOpen={onOpen} onComplete={onComplete} onPlan={onPlan} onFocus={toggleFocus}/>}
     <DayList overview={overview} tasks={tasks} view={view} order={order} filtered={filtered} onView={setView} onOrder={setOrder} onNew={onNew} onClearFilters={onClearFilters}
-     renderRow={task=><DayRow key={task.id} task={task} labels={labels} day={day} featured={task.id===featured?.id} isNew={newIds.includes(task.id)} onOpen={onOpen} onComplete={onComplete} onReopen={onReopen} onPlan={onPlan} onFocus={toggleFocus}/>}/>
+     renderRow={task=><DayRow key={task.id} task={task} labels={labels} day={day} showArea={showArea} featured={task.id===featured?.id} isNew={newIds.includes(task.id)} onOpen={onOpen} onComplete={onComplete} onReopen={onReopen} onPlan={onPlan} onFocus={toggleFocus}/>}/>
    </section>
    <DayContext overview={overview} inboxCount={inboxCount} onLate={()=>showInList('late')} onWaiting={()=>showInList('waiting')} onInbox={onInbox}/>
   </div>

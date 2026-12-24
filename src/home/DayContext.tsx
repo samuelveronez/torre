@@ -19,6 +19,7 @@ function waitingHint(overview:DayOverview){
 export function DayContext({overview,inboxCount,onLate,onWaiting,onInbox}:Props){
  const late=overview.late.length;
  const waiting=overview.waiting.length;
+ const waitingLate=overview.waitingLate.length;
  const done=overview.completed.length;
  const total=done+overview.planned.length;
  return <aside className="dh-context" aria-label="Contexto do dia">
@@ -29,8 +30,8 @@ export function DayContext({overview,inboxCount,onLate,onWaiting,onInbox}:Props)
     <span><strong>{plural(late,'tarefa atrasada','tarefas atrasadas')}</strong><small>Revisar o prazo ou concluir</small></span>
    </button>}
    {waiting>0&&<button type="button" className="dh-attention" onClick={onWaiting}>
-    <span className="dh-mark"><Users size={16} aria-hidden="true"/></span>
-    <span><strong>{plural(waiting,'retorno para acompanhar','retornos para acompanhar')}</strong><small>{waitingHint(overview)}</small></span>
+    <span className="dh-mark" data-tone={waitingLate?'danger':undefined}><Users size={16} aria-hidden="true"/></span>
+    <span><strong>{plural(waiting,'retorno para acompanhar','retornos para acompanhar')}</strong>{waitingLate>0&&<small className="dh-danger">{plural(waitingLate,'acompanhamento vencido','acompanhamentos vencidos')}</small>}<small>{waitingHint(overview)}</small></span>
    </button>}
    {!late&&!waiting&&<p className="desc">Nada atrasado e nenhum retorno para acompanhar.</p>}
   </section>

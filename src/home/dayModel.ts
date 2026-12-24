@@ -11,6 +11,7 @@ export type DayOverview={
  today:Task[];
  follow:Task[];
  waiting:Task[];
+ waitingLate:Task[];
  planned:Task[];
  completed:Task[];
  plannedMinutes:number;
@@ -26,17 +27,29 @@ export function dayOverview(tasks:Task[],date:Date):DayOverview{
  const completed=tasks
   .filter(t=>t.done&&t.completedAt&&dateKey(new Date(t.completedAt))===day)
   .sort((a,b)=>Date.parse(b.completedAt!)-Date.parse(a.completedAt!));
+ const waiting=planned.filter(t=>t.situation==='waiting');
  return {
   day,
   focus,
   late:groups.late,
   today,
   follow:groups.follow,
-  waiting:planned.filter(t=>t.situation==='waiting'),
+  waiting,
+  waitingLate:waiting.filter(t=>t.followUp&&t.followUp<day),
   planned,
   completed,
   plannedMinutes:planned.reduce((sum,t)=>sum+t.minutes,0),
  };
+}
+
+/** Follow-up date of a waiting task, seen from the displayed day. */
+export function followUpText(followUp:string,day:string):{text:string;late:boolean}{
+ const date=new Date(followUp+'T12:00');
+ const days=Math.round((Date.parse(day+'T12:00')-date.getTime())/86400000);
+ if(days===0)return {text:'Acompanhar hoje',late:false};
+ if(days===1)return {text:'Acompanhamento venceu ontem',late:true};
+ if(days>1)return {text:`Acompanhamento venceu há ${days} dias`,late:true};
+ return {text:`Acompanhar ${date.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}`,late:false};
 }
 
 /** Orders one group. "due" keeps the order the group already has (reservation time, due date, follow-up date). */
