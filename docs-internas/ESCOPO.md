@@ -35,7 +35,7 @@ Os dois caminhos permanecem, com destinos claros:
 - Informar destino e processamento previsto antes de salvar; preservar texto original e ligação com tarefas geradas.
 - IA, anexos, labels, conversas com pessoas e Telegram fazem parte oficial do escopo.
 - Labels classificam e filtram tarefas, sem projetos obrigatórios nem destinos de exportação para Google Tasks.
-- Detalhes editáveis: título, descrição, área, duração, prioridade, prazo, link HTTP/HTTPS, situação, labels e pessoas envolvidas.
+- Detalhes editáveis: título, descrição, área, duração (opcional), prioridade, prazo, link HTTP/HTTPS, situação, labels e pessoas envolvidas.
 - Tarefas importadas também são editáveis na Torre; alterações ficam na Torre.
 - Prazo e acompanhamento são distintos. Uma captura pode gerar várias tarefas, mantendo origem e revisão.
 
@@ -59,7 +59,7 @@ Os dois caminhos permanecem, com destinos claros:
 ## Agenda e planejamento
 
 - Arrastar tarefa para horário, com formulário/botão como alternativa para celular e teclado.
-- Reservar a duração estimada. Permitir sobreposição com compromissos ou outras tarefas apenas com aviso, sem exigir confirmação adicional.
+- Reservar a duração estimada. Sem estimativa, a reserva ocupa 30 min, e a duração pode ser definida no momento de reservar. Os 30 min são só base técnica: não aparecem na lista nem entram na soma do dia. Permitir sobreposição com compromissos ou outras tarefas apenas com aviso, sem exigir confirmação adicional.
 - Disponibilizar avisos nos caminhos de formulário e arraste. Ocupações conhecidas continuam relevantes mesmo quando ocultas por filtros.
 - Jornada semanal com horários diferentes por dia. Profissionais dentro e pessoais fora da jornada são orientação: avisar desvios, mas permitir reserva.
 - Permitir configurar a faixa horária nas preferências, substituindo o limite fixo de 7h a 22h.

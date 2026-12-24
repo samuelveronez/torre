@@ -1,21 +1,25 @@
 # Torre de Controle — Design System
 
-Atualizado em 10/10/2026. Direção aprovada: aparência discreta inspirada em shadcn/ui, listas compactas no computador e captura simples no celular. O ESCOPO.md define as regras de negócio; este documento define sua apresentação.
+Atualizado em 24/12/2026. Direção aprovada: aparência discreta inspirada em shadcn/ui, listas compactas no computador e captura simples no celular. O ESCOPO.md define as regras de negócio; este documento define sua apresentação.
 
 ## Base e identidade
 
 React/Vite com Tailwind CSS 4 e componentes oficiais shadcn/ui baseados em Radix. Componentes ficam em `src/components/ui`, com personalizações locais. Não adicionar outra biblioteca para a mesma responsabilidade. A grade e o posicionamento da agenda permanecem próprios.
 
-Zinc neutro nas superfícies e bordas; azul #0176D3 nas ações principais. Tema claro: fundo #FAFAFA, superfície #FFFFFF, texto #18181B, secundário #71717A, borda #E4E4E7. Tema escuro: fundo #09090B, superfície #18181B, texto #F4F4F5, secundário #A1A1AA, borda #3F3F46, azul #79B8FF. Pessoal e profissional usam indicadores pequenos; a cor vem acompanhada de texto.
+Paleta pensada para o dia todo: cinza levemente azulado, sem branco nem preto puros. Azul #0168BB nas ações principais. Tema claro (padrão): fundo `--page` #F3F4F6, superfície #FCFCFD, texto #242A33, secundário #525C6B, borda #D8DDE4. Tema escuro: fundo #16191F, superfície #1D2128, texto #DFE3EA, secundário #AAB3C0, borda #3A424F, azul #79B8FF. O Painel tem paleta própria no claro e acompanha estas superfícies no escuro. Pessoal e profissional usam indicadores pequenos; a cor vem acompanhada de texto.
 
-Segoe UI, Arial, sans-serif; corpo 14 px, metadados 12 px, seções 16 px e título de página 26 px (22 px no celular). Campos de texto no celular usam 16 px. Espaçamento baseado em 4/8/12/16/24/32 px, controles com cantos de 6 px e painéis com 10 px. Tokens em `src/design-system.css`, compatíveis com tokens antigos durante a migração. Tailwind não injeta Preflight global neste projeto para preservar controles e grade existentes.
+Segoe UI, Arial, sans-serif; corpo 14 px, título de tarefa 15 px, metadados 13 px (12 px só em selos e na grade da agenda), seções 16 px e título de página 26 px (22 px no celular). Campos de texto no celular usam 16 px. Espaçamento baseado em 4/8/12/16/24/32 px, controles com cantos de 6 px e painéis com 10 px. Tokens em `src/design-system.css`, compatíveis com tokens antigos durante a migração. Tailwind não injeta Preflight global neste projeto para preservar controles e grade existentes.
 
 ## Componentes e relações
 
 - Cabeçalho, campos, estado vazio e aviso de reservas ocultas compartilhados em Experience. Botões, entradas, diálogos, painéis e menus usam componentes shadcn.
 - Linhas de tarefas compartilhadas entre Tarefas, Meu dia e seleções: título e conclusão primeiro, metadados claros e labels em faixa secundária; prioridade acessível e ações adicionais em menu. Reservar/Reagendar continua disponível sem arraste.
 - Adicionar tarefa cria diretamente. Captura rápida salva na caixa de entrada. Exibir destinos e processamento sem exigir decisões de IA antes do texto.
-- Captura começa pelo texto, anexos e ditado; opções de processamento ficam recolhidas. Preservar texto e arquivos quando houver falha. Ditado depende do suporte/permissão do navegador.
+- Menu lateral em três partes: dia a dia (Meu dia, Caixa de entrada, Tarefas, Agenda semanal), Acompanhar (Painel, Radar, Pessoas e conversas) e rodapé fixo (Modo IA, Baía, Configurações). Labels têm rolagem própria e contagens zeradas não aparecem. Grupos em `src/shell/navItems.ts`.
+- Captura abre só com o texto, Ditar, Anexar e Guardar. Arquivos podem ser arrastados ou colados em qualquer ponto da janela. Modelo, modo e limites ficam em Detalhes; o aviso sobre o áudio aparece durante o ditado.
+- Nova tarefa mostra título, descrição, área, prazo e labels. Duração, prioridade, situação, pessoa, link e foco ficam em Mais opções.
+- Tarefa sem estimativa não mostra tempo; o resumo separa o tempo estimado da quantidade sem estimativa. Regras em `src/duration.ts`.
+- Captura: Preservar texto e arquivos quando houver falha. Ditado depende do suporte/permissão do navegador.
 - Editor em Sheet lateral, com salvar explícito e confirmação de descarte; corpo rolável e ações no rodapé. Manter todas as restrições de negócio atuais até a etapa funcional.
 - Na Home anterior, data e navegação de Meu dia ficam acima das abas. Agenda com filtros avisa quando reservas foram ocultadas e oferece limpar filtros. A contagem considera reservas que atravessam meia-noite.
 - Agenda semanal mantém eventos reais e sobreposições. Alternância Dia/Semana e navegação explícita. No celular, iniciar no dia atual da semana exibida ou segunda-feira. Seleção e prévia em painel; no desktop ele permite consultar a agenda, no celular é modal. Nada é aplicado automaticamente.
