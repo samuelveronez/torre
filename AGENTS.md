@@ -13,7 +13,7 @@ Stack: React 19 + Vite + Tailwind 4 + shadcn/ui no frontend; Supabase (Postgres 
 1. `npm run build` e `npm test` verdes.
 2. `git status`: a raiz só pode ter os itens permitidos em "Organização do repositório"; nada de imagens, `.zip`, clones ou `.md` novos sem pedido.
 3. Commits só dos seus arquivos. Não dar push sem o dono pedir; push de `.github/workflows/*` exige a permissão `workflow` do `gh`.
-4. Se mudou algo que afeta o fluxo (comando, pasta, deploy), atualize este arquivo e `docs-internas/PROGRESSO.md`.
+4. Sempre atualize os `.md` existentes afetados pelo trabalho, sem esperar pedido: `docs-internas/PROGRESSO.md` em todo trabalho finalizado (o que mudou, testes e se está commitado e publicado); `ESCOPO.md`, `DESIGN_SYSTEM.md` e `IDEIAS_EM_ABERTO.md` quando o conteúdo deles mudar; este arquivo quando mudar o fluxo (comando, pasta, deploy).
 
 **Nunca, sem pedido explícito do dono:** `supabase db push|reset`, `supabase functions deploy`, SQL direto na produção, publicar o site (`publish:docs`) com mudanças não revisadas, imprimir segredos ou partes de URLs de conexão em logs.
 
