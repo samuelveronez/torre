@@ -3,13 +3,13 @@ export const dateKey=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padS
 export const includedAt=(value?:string)=>value?new Date(value).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Data indisponível';
 export function newest(a:Task,b:Task){return (b.createdAt??'').localeCompare(a.createdAt??'')||(a.captureId&&a.captureId===b.captureId?(a.capturePosition??0)-(b.capturePosition??0):a.id.localeCompare(b.id));}
 export function matchesTask(t:Task,area:string,query:string){return (area==='Tudo'||t.area===area)&&[t.title,t.description,t.waitingFor].join(' ').toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR'));}
-const normalizedPerson=(value:string)=>value.normalize('NFD').replace(/[̀-ͯ]/g,'').trim().replace(/s+/g,' ').toLocaleLowerCase('pt-BR');
+const normalizedPerson=(value:string)=>value.normalize('NFD').replace(/[̀-ͯ]/g,'').trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
 export type PersonGroup={key:string;label:string;items:Task[]};
 /** Groups waiting tasks by who they wait for, ignoring case and accents. Keeps the incoming order inside each group; "Sem responsável" goes last. */
 export function groupByPerson(tasks:Task[]):PersonGroup[]{
  const groups=new Map<string,PersonGroup>();
  for(const task of tasks){
-  const name=(task.waitingFor??'').trim().replace(/s+/g,' ');
+  const name=(task.waitingFor??'').trim().replace(/\s+/g,' ');
   const key=name?normalizedPerson(name):'';
   let group=groups.get(key);
   if(!group){group={key,label:name?name[0].toLocaleUpperCase('pt-BR')+name.slice(1):'Sem responsável',items:[]};groups.set(key,group);}

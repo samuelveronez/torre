@@ -29,4 +29,6 @@ Deno.test('Waiting tasks group by person ignoring case and accents, keep order a
  equal(groups.map(g=>g.label),['Cardia','Eduardo','Iran','Sem responsável']);
  equal(groups.map(g=>g.items.map(t=>t.id)),[['a','d'],['e'],['b','g'],['c','f']]);
  equal(groupByPerson([]),[]);
+ const names=groupByPerson([task('h',{waitingFor:'Cassio  Reis'}),task('i',{waitingFor:'cássio reis'}),task('j',{waitingFor:'susana'})]);
+ equal(names.map(g=>[g.label,g.items.length]),[['Cassio Reis',2],['Susana',1]]);
 });
