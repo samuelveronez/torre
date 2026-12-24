@@ -23,24 +23,67 @@ await db.exec(`create role anon;create role authenticated;create role service_ro
 await db.exec(await readFile(new URL('../migrations/202610040001_torre.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../migrations/20261007025947_conversation_mvp.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../migrations/20261007035027_conversation_draft_delete.sql',import.meta.url),'utf8'));
+await db.exec(`
+ create schema storage;
+ create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint);
+ create table storage.objects(id uuid primary key, bucket_id text, name text);
+ alter table storage.objects enable row level security;
+ create schema vault;
+ create table vault.secrets(id uuid primary key);
+`);
+await db.exec(await readFile(new URL('../schema/integrations.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../migrations/20261007231813_ai_global_default.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../migrations/20261008010000_capture_profiles_people.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../migrations/20261224191120_conversation_task_person.sql', import.meta.url), 'utf8'));
 await db.exec(`set role authenticated;set request.jwt.claim.sub='${a}';insert into torre_people(id,name) values('${person}','Ana');`);
 const content={raw_text:text,check_in:result.check_in,decisions:result.decisions,agreements:result.agreements};
 const call=async(id,body,version,state,create,request=crypto.randomUUID())=>(await db.query('select torre_save_conversation($1,$2,$3,$4::jsonb,$5,$6,$7,$8) as r',[id,person,'2026-10-06',JSON.stringify(body),version,state,create,request])).rows[0].r;
 let row=await call(conversation,content,0,'draft',false);assert.equal(row.version,1);assert.equal((await db.query('select count(*)::int n from torre_tasks')).rows[0].n,0);
 const request=crypto.randomUUID();row=await call(conversation,content,1,'saved',true,request);assert.equal(row.version,2);assert.equal((await db.query('select count(*)::int n from torre_tasks')).rows[0].n,2);
+const taskPeople = async () => (await db.query(
+ 'select task_id, person_id, name, role from torre_task_people order by name'
+)).rows;
+const anaLink = {task_id: row.agreements[0].taskId, person_id: person, name: 'Ana', role: 'waiting_for'};
+assert.deepEqual(await taskPeople(), [anaLink]);
 const repeated=await call(conversation,content,1,'saved',true,request);assert.equal(repeated.version,2);assert.equal((await db.query('select count(*)::int n from torre_tasks')).rows[0].n,2);
+assert.deepEqual(await taskPeople(), [anaLink]);
 await assert.rejects(call(conversation,content,1,'saved',true));
 await assert.rejects(call(conversation,{...content,agreements:[]},2,'saved',false));
 const edit={...content,agreements:row.agreements.map(x=>({...x,title:'Não sobrescrever tarefa'}))};row=await call(conversation,edit,2,'saved',true);assert.equal(row.agreements[0].title,'Receber proposta');
-const other='20000000-0000-0000-0000-000000000002';const invalid={...content,agreements:[{...result.agreements[1],id:crypto.randomUUID()},{...result.agreements[0],id:crypto.randomUUID(),followUp:''}]};
-await assert.rejects(call(other,invalid,0,'saved',true));assert.equal((await db.query('select count(*)::int n from torre_tasks')).rows[0].n,2);assert.equal((await db.query(`select count(*)::int n from torre_conversations where id='${other}'`)).rows[0].n,0);
+const other='20000000-0000-0000-0000-000000000002';const invalid={...content,agreements:[{...result.agreements[0],id:crypto.randomUUID()},{...result.agreements[0],id:crypto.randomUUID(),followUp:''}]};
+await assert.rejects(call(other,invalid,0,'saved',true), /Informe responsável e acompanhamento/);assert.equal((await db.query('select count(*)::int n from torre_tasks')).rows[0].n,2);assert.equal((await db.query(`select count(*)::int n from torre_conversations where id='${other}'`)).rows[0].n,0);
+assert.deepEqual(await taskPeople(), [anaLink]);
 const empty={raw_text:'Check-in sem decisões.',check_in:'Tudo bem.',decisions:'',agreements:[]};await call(other,empty,0,'saved',false);
 assert.equal((await db.query(`delete from torre_conversations where id='${other}' returning id`)).rows.length,0);
 const draft='20000000-0000-0000-0000-000000000003';await call(draft,empty,0,'draft',false);
 await db.exec(`set request.jwt.claim.sub='${b}'`);assert.equal((await db.query(`delete from torre_conversations where id='${draft}' returning id`)).rows.length,0);
 await db.exec(`set request.jwt.claim.sub='${a}'`);assert.equal((await db.query(`delete from torre_conversations where id='${draft}' returning id`)).rows.length,1);
+await db.exec(`set request.jwt.claim.sub='${b}'`);assert.equal((await db.query('select count(*)::int n from torre_conversations')).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from torre_people')).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from torre_conversation_tasks')).rows[0].n,0);await assert.rejects(call(other,empty,1,'saved',false));
+assert.deepEqual(await taskPeople(), []);
+const foreignPerson = crypto.randomUUID();
+await db.query('insert into torre_people(id, name) values ($1, $2)', [foreignPerson, 'Caio']);
+await db.exec(`set request.jwt.claim.sub='${a}'`);
+const bruna = crypto.randomUUID();
+await db.query('insert into torre_people(id, name) values ($1, $2)', [bruna, 'Bruna']);
+const waiting = (name) => ({...result.agreements[0], id: crypto.randomUUID(), person: name});
+const additional = await call(crypto.randomUUID(), {
+ ...empty,
+ agreements: [waiting('  bRUNA  '), waiting('Caio')],
+}, 0, 'saved', true);
+assert.deepEqual(await taskPeople(), [
+ anaLink,
+ {task_id: additional.agreements[0].taskId, person_id: bruna, name: 'Bruna', role: 'waiting_for'},
+]);
+const unregistered = await db.query(
+ 'select status, waiting_for, follow_up_date::text from torre_tasks where id = $1',
+ [additional.agreements[1].taskId],
+);
+assert.deepEqual(unregistered.rows, [{
+ status: 'waiting',
+ waiting_for: 'Caio',
+ follow_up_date: result.agreements[0].followUp,
+}]);
 const linkedDraft='20000000-0000-0000-0000-000000000004';await call(linkedDraft,{...empty,agreements:[{...result.agreements[1],id:crypto.randomUUID()}]},0,'draft',true);
 assert.equal((await db.query(`delete from torre_conversations where id='${linkedDraft}' returning id`)).rows.length,0);
-await db.exec(`set request.jwt.claim.sub='${b}'`);assert.equal((await db.query('select count(*)::int n from torre_conversations')).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from torre_people')).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from torre_conversation_tasks')).rows[0].n,0);await assert.rejects(call(other,empty,1,'saved',false));
 await db.exec('reset role;set role anon');await assert.rejects(db.query('select * from torre_conversations'));await assert.rejects(call(other,empty,1,'saved',false));
-await db.close();console.log('PASS: RLS, transação, idempotência, concorrência e exclusão restrita a rascunhos sem tarefas.');
+await db.close();console.log('PASS: vínculos por responsável, RLS, transação, idempotência, concorrência e exclusão de rascunhos.');
