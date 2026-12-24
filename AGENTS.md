@@ -19,6 +19,7 @@ Stack: React 19 + Vite + Tailwind 4 + shadcn/ui no frontend; Supabase (Postgres 
 
 ## Mapa
 - `src/` — frontend (alias `@/` = `src/`). `components/ui` é shadcn: não editar à mão.
+- Meu dia tem duas versões: a nova (`src/home/DayHome.tsx`, padrão) e a anterior (`src/Home.tsx`, com agenda). A anterior fica disponível por um tempo a pedido do dono: não apagar nem alterar sem confirmação.
 - `supabase/migrations/` — única fonte do schema. `supabase/functions/` — Edge Functions (`_shared/` = código comum). `supabase/tests/` — testes Deno, SQL e Playwright.
 - `docs/` — site publicado (GitHub Pages). Não editar à mão; publicar com `npm run build && npm run publish:docs`.
 - `docs-internas/` — escopo, design system, decisões, evidências e `RESTAURAR.md`. Relatórios e screenshots vão aqui, nunca na raiz.
@@ -26,6 +27,7 @@ Stack: React 19 + Vite + Tailwind 4 + shadcn/ui no frontend; Supabase (Postgres 
 ## Comandos
 - `npm run dev` · `npm run build` (tsc + vite) · `npm test` (testes de regra do frontend)
 - `deno test --no-check supabase/tests` · `node supabase/validate-calendar.mjs` (banco via PGlite)
+- Testes de tela com Supabase simulado: `node supabase/tests/home_ui.mjs` (nova Home) e `node scripts/ui-smoke.mjs` (Home nova e anterior e as páginas principais; não cobre Painel, Radar e Baía). Exigem `PLAYWRIGHT_MODULE` e `TORRE_TEST_URL` apontando para o `npm run dev`.
 - Antes de dar algo por pronto: `npm run build` e `npm test` verdes. Regra nova de negócio = teste novo. Mudança de UI = conferir no `npm run dev`.
 
 ## Regras de segurança (produção)
@@ -37,7 +39,7 @@ Stack: React 19 + Vite + Tailwind 4 + shadcn/ui no frontend; Supabase (Postgres 
 
 ## Estilo
 - Código novo legível: uma instrução por linha, arquivos pequenos e com uma responsabilidade. Não compactar nem minificar à mão. Em arquivo antigo e denso, não reformatar fora do trecho que você alterou.
-- Imports com `@/`. UI nova usa o kit `src/ui-kit.css` (escopado em `.tc`, portado dos mockups HTML guardados fora do repositório em `C:Userssamue	orre-arquivomockups-ui` (`torre_nova_ui_shadcn.html`, `Modo IA-html/`): `.btn`, `.inp`, `.badge`, `.tbl`, `.seg`, `.tc-modal`, `.tc-panel`, `wk-*` etc., tokens `--tc-*` e modo escuro em `[data-theme=dark] .tc`), utilitários Tailwind ou tokens de `src/design-system.css`; não criar CSS global novo. Toda tela deve ser conferida lado a lado com o mockup (claro, escuro e 390 px).
+- Imports com `@/`. UI nova usa o kit `src/ui-kit.css` (escopado em `.tc`, portado dos mockups HTML guardados fora do repositório em `C:\Users\samue\torre-arquivo\mockups-ui` (`torre_nova_ui_shadcn.html`, `Modo IA-html/`): `.btn`, `.inp`, `.badge`, `.tbl`, `.seg`, `.tc-modal`, `.tc-panel`, `wk-*` etc., tokens `--tc-*` e modo escuro em `[data-theme=dark] .tc`), utilitários Tailwind ou tokens de `src/design-system.css`; não criar CSS global novo. Toda tela deve ser conferida lado a lado com o mockup (claro, escuro e 390 px).
 - CSS legado (`style.css`, `ux.css`, `design-system.css`, `agent.css`): só para o que ainda não foi migrado. Antes de apagar uma regra, busque a classe nos `.tsx`; classes sem uso podem sair. Componentes shadcn em `components/ui` não se editam à mão.
 - UI e documentação em português; identificadores de código em inglês.
 

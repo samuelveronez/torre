@@ -17,14 +17,14 @@ Segoe UI, Arial, sans-serif; corpo 14 px, metadados 12 px, seções 16 px e tít
 - Adicionar tarefa cria diretamente. Captura rápida salva na caixa de entrada. Exibir destinos e processamento sem exigir decisões de IA antes do texto.
 - Captura começa pelo texto, anexos e ditado; opções de processamento ficam recolhidas. Preservar texto e arquivos quando houver falha. Ditado depende do suporte/permissão do navegador.
 - Editor em Sheet lateral, com salvar explícito e confirmação de descarte; corpo rolável e ações no rodapé. Manter todas as restrições de negócio atuais até a etapa funcional.
-- Data e navegação de Meu dia ficam acima das abas. Agenda com filtros avisa quando reservas foram ocultadas e oferece limpar filtros. A contagem considera reservas que atravessam meia-noite.
+- Na Home anterior, data e navegação de Meu dia ficam acima das abas. Agenda com filtros avisa quando reservas foram ocultadas e oferece limpar filtros. A contagem considera reservas que atravessam meia-noite.
 - Agenda semanal mantém eventos reais e sobreposições. Alternância Dia/Semana e navegação explícita. No celular, iniciar no dia atual da semana exibida ou segunda-feira. Seleção e prévia em painel; no desktop ele permite consultar a agenda, no celular é modal. Nada é aplicado automaticamente.
 - Pessoas e conversas preserva vínculo com tarefas e contexto de retorno. No celular, separar lista de pessoas/histórico e conversa. Modo IA usa o nome Histórico do agente.
 - Configurações apresenta controles antes de ajuda longa. Estado de integração, carregamento, falha e recuperação deve refletir as respostas existentes; não criar estados fictícios.
 
 ## Responsividade
 
-Abaixo de 1024 px, navegação em Sheet, sem alterar a preferência de menu salva. Linhas se reorganizam quando o contêiner tem menos de 720 px, preservando largura do título. Editor ocupa toda a largura abaixo de 768 px. Meu dia usa abas abaixo de 1200 px e duas colunas acima desse limite. Rolagem horizontal fica restrita à grade semanal.
+Abaixo de 1024 px, navegação em Sheet, sem alterar a preferência de menu salva. Linhas se reorganizam quando o contêiner tem menos de 720 px, preservando largura do título. Editor ocupa toda a largura abaixo de 768 px. A Home anterior alterna Tarefas e Agenda por abas abaixo de 1024 px. A nova Home se adapta à largura do próprio conteúdo: coluna de contexto ao lado a partir de 860 px, abaixo da lista em telas menores e em coluna única abaixo de 600 px. Rolagem horizontal fica restrita à grade semanal.
 
 Preservar densidades Compacta e Confortável. Não persistir escolhas automáticas de breakpoint como preferência do usuário.
 
@@ -42,10 +42,20 @@ Interações funcionais: foco do dia sem horário é separado de prazo e reserva
 
 Caixa de entrada: cards compactos, texto em 14 px e metadados discretos. Anexos compartilham uma linha com ícone, nome, estado e ação Baixar/Reenviar; o seletor nativo fica oculto. Falhas permanecem visíveis e detalhes técnicos são expansíveis. Evitar dicas explicativas permanentes no fluxo pessoal.
 
-Menus de tarefa compartilham TaskActionMenu: mouse abre o menu e o submenu de prioridade por hover, com pequeno atraso para evitar abertura acidental. A escolha exige clique ou teclado; toque continua disponível. Meu dia mostra uma única data por extenso, com controles discretos e seletor de data por ícone.
+Menus de tarefa compartilham TaskActionMenu: mouse abre o menu e o submenu de prioridade por hover, com pequeno atraso para evitar abertura acidental. A escolha exige clique ou teclado; toque continua disponível. A Home anterior mostra uma única data por extenso, com controles discretos e seletor de data por ícone.
 
-Em Meu dia, foco sem horário, reservas, lembretes e prazos compartilham uma lista sem duplicatas. A linha preserva motivos simultâneos: Target + Foco sem repetir a data selecionada; Clock + Reserva e Bell + Lembrete com horário. Prazo permanece no metadado existente. Atrasadas e acompanhamentos ficam separados, sem repetir itens já presentes na lista do dia.
+Na Home anterior, foco sem horário, reservas, lembretes e prazos compartilham uma lista sem duplicatas. A linha preserva motivos simultâneos: Target + Foco sem repetir a data selecionada; Clock + Reserva e Bell + Lembrete com horário. Prazo permanece no metadado existente. Atrasadas e acompanhamentos ficam separados, sem repetir itens já presentes na lista do dia.
 
-Cabeçalho de Meu dia alinhado à esquerda acima das ações: dia anterior, data por extenso, próximo dia, calendário e Hoje.
+Cabeçalho da Home anterior alinhado à esquerda acima das ações: dia anterior, data por extenso, próximo dia, calendário e Hoje.
+
+## Nova Home e topo
+
+Classes `dh-*` em `src/ui-kit.css`, sobre os tokens do app (Segoe UI e azul da marca, não a Inter nem o azul do protótipo). Números tabulares e metadados com contraste reforçado.
+
+- Ordem de leitura: data e título; cartão da tarefa em foco; lista em Foco do dia, Atrasadas, Hoje e Aguardando retorno; coluna com Exceções e acompanhamentos, Resumo do dia e Caixa de entrada.
+- O cartão principal é compacto. A tarefa dele continua na lista, marcada como Em destaque. Vermelho só para atraso e prioridade alta.
+- Atrasadas, Hoje e Aguardando retorno mostram seis itens e a opção Ver todas. No celular, o alvo de foco sai da linha e fica no menu da tarefa.
+- Não usar `<header>`, `<footer>` ou `<nav>` sem definir fundo e borda: `src/style.css` ainda aplica fundo branco a esses elementos e quebra o tema escuro.
+- Topo em todas as telas: busca (`Ctrl+K`), área, tema e Capturar (`C`). Atalhos inativos sobre diálogo ou menu aberto; `C` inativo durante a digitação. Regras em `src/shell/shortcuts.ts`.
 
 Prévia do planejamento semanal: painel de até 440 px no computador; seleção e título em uma linha ampla, data/hora e justificativa abaixo alinhadas ao título. Título e horário em 14 px; controles de toque de 44 px no celular.
