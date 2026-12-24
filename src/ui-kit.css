@@ -85,6 +85,9 @@
 .tc.tc-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;padding:8px 24px;border-bottom:1px solid var(--tc-border);background:var(--background);border-top:0;position:sticky;top:0;z-index:30}
 .tc .tc-search{position:relative;width:240px}
 .tc .tc-search>svg{position:absolute;left:10px;top:10px;pointer-events:none}
+.tc .tc-search .inp{padding-right:36px}
+/* The search has its own clear button; hide the one the browser adds on focus. */
+.tc .tc-search .inp::-webkit-search-cancel-button{display:none}
 .tc .tc-avatar{width:32px;height:32px;min-height:0;border-radius:50%;border:0;padding:0;background:var(--muted);color:var(--foreground);font-size:12px;font-weight:600;cursor:pointer}
 .tc .tc-account{right:0;top:40px;min-width:220px;padding:8px;display:flex;flex-direction:column;gap:4px}
 .tc .tc-account .account-email{display:block;padding:4px 10px;font-size:13px;color:var(--muted-foreground);overflow-wrap:anywhere}
