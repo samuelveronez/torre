@@ -109,6 +109,11 @@ Branch `ui/shadcn-layout`.
 - [x] **X duplicado na busca do topo (24/12/2026; publicado).** Com foco no campo, o navegador mostrava o próprio botão de limpar ao lado do botão da Torre. O nativo foi escondido só em `.tc-search`; as buscas do Radar continuam usando o nativo. Build, 55 testes de regra e `home_ui.mjs` passaram; conferido por captura no claro e no escuro.
 - [x] **Barra de rolagem do menu lateral (24/12/2026; publicado).** Fina e invisível em repouso; aparece ao passar o mouse ou navegar pelo teclado. O espaço dela fica reservado, então nada se desloca. Conferida por captura no claro e no escuro.
 
-# Radar agrupado por label — plano e protótipo (2026-12-24)
+# Radar agrupado por label (2026-12-24)
 
-- [ ] **Proposta aguardando aprovação do dono; nada implementado no app.** Plano em [`PLANO_RADAR_LABELS.md`](PLANO_RADAR_LABELS.md) e protótipo em [`PLANO_RADAR_LABELS_prototipo.html`](PLANO_RADAR_LABELS_prototipo.html), com dados fictícios. Usa as labels que já existem; só a escolha de label dentro de "Novo tema" pede uma migration pequena. Protótipo conferido no navegador (claro em 1280 px, escuro em 390 px, interações principais). Arquivos não commitados.
+- [x] **Implementado e publicado em 24/12/2026** (migration aplicada pelo dono antes do site). Plano em [`PLANO_RADAR_LABELS.md`](PLANO_RADAR_LABELS.md) e protótipo em [`PLANO_RADAR_LABELS_prototipo.html`](PLANO_RADAR_LABELS_prototipo.html).
+  - **Tela:** alternância Por label / Lista única, grupos que recolhem (escolhas salvas neste navegador), "Labels" ou "Definir label" em cada linha com Desfazer, "+" no grupo e campo Labels em Novo tema e no detalhe. Código em `src/radar/` (`themeGroups.ts`, `RadarGroup.tsx`, `ThemeRow.tsx`, `ThemeLabelMenu.tsx`), estilos `rd-*` no `ui-kit.css`.
+  - **Menu lateral:** a contagem de cada label deixou de incluir temas do Radar; a da própria label Radar continua contando os temas.
+  - **Banco:** migration `20261224230000_radar_new_theme_labels.sql` recria `torre_create_radar_theme` com a mesma assinatura e aceita `label_ids`. Compatível com o site atual.
+  - **Ordem de publicação (referência):** 1) o dono aplica `npx supabase db query --remote=nvxwqrpztecrvrxoddxf --file supabase/migrations/20261224230000_radar_new_theme_labels.sql`; 2) `npm run build && npm run publish:docs`. Se o site for antes, Novo tema cria o tema sem as labels e sem aviso.
+  - **Testes:** build, 58 testes de regra, `radar_ui`, `home_ui`, `ui-smoke` e `radar.sql` no PGlite (labels repetidas, arquivada, inexistente e de outro usuário). Capturas no claro, no escuro e em 390 px. Não testado com a conta real.

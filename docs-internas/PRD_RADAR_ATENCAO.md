@@ -95,6 +95,7 @@ Fora do formulário, por regra: prazo (`due_date`), prioridade e duração, que 
 ### Página Radar
 - Contadores: monitorados, em atenção/críticos, com revisão pendente;
 - Busca por título/texto e filtros por temperatura e revisão;
+- Temas agrupados por label ou em lista única (24/12/2026, ver [`PLANO_RADAR_LABELS.md`](PLANO_RADAR_LABELS.md));
 - Cards com título, temperatura, pessoa(s) quando houver, resumo e próxima revisão;
 - Clique abre edição/detalhe em tela dedicada ou painel integrado ao padrão visual atual da Torre;
 - **Não** exibir “atrasado” por falta de revisão; exibir **“Revisão pendente”**.

@@ -17,6 +17,7 @@ Segoe UI, Arial, sans-serif; corpo 14 px, título de tarefa 15 px, metadados 13 
 - Adicionar tarefa cria diretamente. Captura rápida salva na caixa de entrada. Exibir destinos e processamento sem exigir decisões de IA antes do texto.
 - Menu lateral em três partes: dia a dia (Meu dia, Caixa de entrada, Tarefas, Agenda semanal), Acompanhar (Painel, Radar, Pessoas e conversas) e rodapé fixo (Modo IA, Baía, Configurações). Labels têm rolagem própria, com barra fina visível só ao passar o mouse ou navegar pelo teclado, e contagens zeradas não aparecem. Grupos em `src/shell/navItems.ts`.
 - Captura abre só com o texto, Ditar, Anexar e Guardar. Arquivos podem ser arrastados ou colados em qualquer ponto da janela. Modelo, modo e limites ficam em Detalhes; o aviso sobre o áudio aparece durante o ditado.
+- Radar agrupa temas por label em cartões que recolhem, com linhas em vez de um cartão por tema. O cabeçalho do grupo mostra críticos e revisões pendentes; grupos em ordem alfabética, "Sem label" no fim. Classes `rd-*`.
 - Nova tarefa mostra título, descrição, área, prazo e labels. Duração, prioridade, situação, pessoa, link e foco ficam em Mais opções.
 - Tarefa sem estimativa não mostra tempo; o resumo separa o tempo estimado da quantidade sem estimativa. Regras em `src/duration.ts`.
 - Captura: Preservar texto e arquivos quando houver falha. Ditado depende do suporte/permissão do navegador.
