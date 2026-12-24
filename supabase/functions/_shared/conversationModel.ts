@@ -1,5 +1,5 @@
 export type Owner='me'|'other'|'unknown';
-export type Agreement={id:string;title:string;owner:Owner;person:string;due:string;followUp:string;followUpSuggested:boolean;minutes:number;createTask:boolean;sourceText:string;dueEvidence:string;followUpEvidence:string;taskId?:string};
+export type Agreement={id:string;title:string;owner:Owner;person:string;due:string;followUp:string;followUpSuggested:boolean;minutes:number;minutesEstimated?:boolean;createTask:boolean;sourceText:string;dueEvidence:string;followUpEvidence:string;taskId?:string};
 export type ConversationContent={raw_text:string;check_in:string;decisions:string;agreements:Agreement[]};
 export function validDate(value:unknown):value is string{return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;}
 export function weekAfter(date:string){if(!validDate(date))throw new Error('Data da conversa inválida.');return new Date(Date.parse(date+'T12:00:00Z')+7*86400000).toISOString().slice(0,10);}
