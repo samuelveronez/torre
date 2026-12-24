@@ -47,7 +47,7 @@ try{
  defaultModel='google/gemini-2.5-flash';
  let round=0;
  globalThis.fetch=async(_url,options)=>{
-  sent=JSON.parse(options.body);assert.equal(sent.model,'google/gemini-2.5-flash');
+  sent=JSON.parse(options.body);assert.equal(sent.model,'google/gemini-3.1-flash-lite');
   const message=round<2?{role:'assistant',content:null,tool_calls:[{id:`query-${round}`,type:'function',function:{name:'query_tasks',arguments:JSON.stringify({area:'professional',offset:round*50})}}]}:{role:'assistant',content:'Avaliação de tarefas profissionais.'};
   round++;return new Response(JSON.stringify({model:sent.model,usage:{cost:0},choices:[{message}]}));
  };
@@ -62,9 +62,9 @@ try{
  assert.equal(withoutTheme[0].total,50,'Radar theme is not counted as an executable task');
  assert.ok(!withoutTheme.flatMap(p=>p.items).some(t=>t.id===theme),'Radar theme is hidden from the default task query');
  globalThis.__radarThemes=[];
- round=0;globalThis.fetch=async()=>new Response(JSON.stringify({model:'google/gemini-2.5-flash',choices:[{message:{role:'assistant',content:null,tool_calls:[{id:'bad-area',type:'function',function:{name:'query_tasks',arguments:JSON.stringify({area:'profissional'})}}]}}]}));
+ round=0;globalThis.fetch=async()=>new Response(JSON.stringify({model:'google/gemini-3.1-flash-lite',choices:[{message:{role:'assistant',content:null,tool_calls:[{id:'bad-area',type:'function',function:{name:'query_tasks',arguments:JSON.stringify({area:'profissional'})}}]}}]}));
  await assert.rejects(()=>agentAction(uid,{action:'agent-chat',runId:crypto.randomUUID(),message:'Consulta',mode:'analyze',model:'openrouter/free',conversationId:fresh}),/Área inválida/);
- round=0;globalThis.fetch=async(_url,options)=>{sent=JSON.parse(options.body);const message=round++<1?{role:'assistant',content:null,tool_calls:[{id:'r',type:'function',function:{name:'query_radar',arguments:'{}'}},{id:'c',type:'function',function:{name:'query_conversations',arguments:'{}'}}]}:{role:'assistant',content:'Resumo sintético'};return new Response(JSON.stringify({model:'google/gemini-2.5-flash',usage:{cost:0},choices:[{message}]}));};
+ round=0;globalThis.fetch=async(_url,options)=>{sent=JSON.parse(options.body);const message=round++<1?{role:'assistant',content:null,tool_calls:[{id:'r',type:'function',function:{name:'query_radar',arguments:'{}'}},{id:'c',type:'function',function:{name:'query_conversations',arguments:'{}'}}]}:{role:'assistant',content:'Resumo sintético'};return new Response(JSON.stringify({model:'google/gemini-3.1-flash-lite',usage:{cost:0},choices:[{message}]}));};
  await agentAction(uid,{action:'agent-chat',runId:crypto.randomUUID(),message:'Resuma',mode:'analyze',model:'openrouter/free',conversationId:fresh});
  assert.deepEqual(sent.messages.filter(m=>m.role==='tool').map(m=>m.tool_call_id),['r','c'],'Radar and conversation tools are routed by the service');
  assert.ok(sent.tools.some(t=>t.function.name==='query_radar')&&sent.tools.some(t=>t.function.name==='query_conversations'));

@@ -65,8 +65,8 @@ try{
  await page.screenshot({path:'.db-validation/agent-desktop.png',fullPage:true});
  await page.getByRole('button',{name:'Aplicar pedido'}).click();await page.getByText('Pedido aplicado: 1 registro(s).',{exact:true}).waitFor();
  await page.reload();await page.getByText('Pedido desfeito.',{exact:true}).waitFor();assert.equal(calls.length,6);
- await page.getByRole('button',{name:/^Modelo da IA/}).click();await page.getByRole('menuitemradio',{name:/Gemini 2.5 Flash/}).click();await page.getByText(/Gemini usa a mesma chave OpenRouter e cobra por tokens/).waitFor();assert.equal(calls.length,6,'Selecting paid must not call provider');
- await page.reload();await page.getByText('Pedido desfeito.',{exact:true}).waitFor();assert.match(await page.getByRole('button',{name:/^Modelo da IA/}).getAttribute('aria-label'),/Gemini 2.5 Flash/);
+ await page.getByRole('button',{name:/^Modelo da IA/}).click();await page.getByRole('menuitemradio',{name:/Gemini 3.1 Flash-Lite/}).click();await page.getByText(/Gemini usa a mesma chave OpenRouter e cobra por tokens/).waitFor();assert.equal(calls.length,6,'Selecting paid must not call provider');
+ await page.reload();await page.getByText('Pedido desfeito.',{exact:true}).waitFor();assert.match(await page.getByRole('button',{name:/^Modelo da IA/}).getAttribute('aria-label'),/Gemini 3.1 Flash-Lite/);
  await page.screenshot({path:'.db-validation/agent-model-paid.png',fullPage:true});
  await page.getByLabel('Seu pedido').fill('Pedido de teste Gemini');await page.getByRole('button',{name:'Enviar pedido',exact:true}).click();await page.getByRole('alert').filter({hasText:'Saldo insuficiente'}).waitFor();assert.equal(calls[6].model,'google/gemini-2.5-flash');
  await page.getByRole('button',{name:/^Modelo da IA/}).click();await page.getByRole('menuitemradio',{name:/OpenRouter gratuito/}).click();await page.getByRole('button',{name:'Tentar novamente este pedido'}).click();await page.getByText('Gemini respondeu ao pedido.',{exact:true}).waitFor();assert.equal(calls[7].model,'google/gemini-2.5-flash');assert.equal(calls[7].runId,calls[6].runId,'Retry uses original model and id');

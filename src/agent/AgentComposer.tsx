@@ -22,7 +22,7 @@ export function AgentComposer(p:Props){
       <DropdownMenuContent align="start" side="top">
        <DropdownMenuRadioGroup value={p.model} onValueChange={p.onModel}>
         <DropdownMenuRadioItem value="openrouter/free">OpenRouter gratuito</DropdownMenuRadioItem>
-        <DropdownMenuRadioItem value="google/gemini-2.5-flash">Gemini 2.5 Flash — pago</DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="google/gemini-2.5-flash">Gemini 3.1 Flash-Lite — pago</DropdownMenuRadioItem>
        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
      </DropdownMenu>
@@ -31,7 +31,7 @@ export function AgentComposer(p:Props){
    </div>
    <p className="desc ag-note">{p.model==='openrouter/free'
     ?'Padrão de toda a Torre: gratuito · disponibilidade e cota variáveis. '
-    :<>Padrão de toda a Torre: Gemini usa a mesma chave OpenRouter e cobra por tokens. <a href="https://openrouter.ai/google/gemini-2.5-flash" target="_blank" rel="noopener noreferrer">Consultar preços</a>. </>}
+    :<>Padrão de toda a Torre: Gemini usa a mesma chave OpenRouter e cobra por tokens. <a href="https://openrouter.ai/google/gemini-3.1-flash-lite" target="_blank" rel="noopener noreferrer">Consultar preços</a>. </>}
     A IA pode errar. Nada é alterado sem você aplicar. Enter envia · Shift + Enter quebra a linha.</p>
   </form>
  </div>;

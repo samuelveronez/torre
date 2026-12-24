@@ -1,6 +1,7 @@
+import {providerModel,matchesServedModel} from './paidModel.ts';
 export type AgentPatch=Record<string,unknown>;
 export type AgentModelId='openrouter/free'|'google/gemini-2.5-flash';
-export function agentModel(value:unknown):AgentModelId{if(value===undefined)return 'openrouter/free';if(value==='openrouter/free'||value==='google/gemini-2.5-flash')return value;throw new Error('Escolha OpenRouter gratuito ou Gemini 2.5 Flash pago.');}
+export function agentModel(value:unknown):AgentModelId{if(value===undefined)return 'openrouter/free';if(value==='openrouter/free'||value==='google/gemini-2.5-flash')return value;throw new Error('Escolha OpenRouter gratuito ou Gemini pago.');}
 export type AgentOperation={entity:'task'|'label';id:string;before:Record<string,unknown>|null;patch:AgentPatch;title:string};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function agentId(value:unknown):value is string{return typeof value==='string'&&uuid.test(value);}
@@ -100,17 +101,21 @@ export function classifyAgentError(status:number,payload:unknown,requestedModel:
  }
  return new AgentModelError(`${message} [OpenRouter HTTP ${status}${code&&code!==status?`; código ${code}`:''}] Nenhuma alteração foi realizada.`,status,code,reason,requestedModel);
 }
+const isTimeout=(e:unknown)=>['TimeoutError','AbortError'].includes((e as Error)?.name);
 function modelFailure(error:AgentModelError):never{console.warn(JSON.stringify(error.diagnostic()));throw error;}
-export async function callAgentModel(messages:unknown[],mode:'analyze'|'execute',key:string,fetcher:typeof fetch=fetch,selectedModel:AgentModelId='openrouter/free'){
+export async function callAgentModel(messages:unknown[],mode:'analyze'|'execute',key:string,fetcher:typeof fetch=fetch,selectedModel:AgentModelId='openrouter/free',timeoutMs=35000){
  const requestedModel=agentModel(selectedModel);
  let response:Response;
- try{response=await fetcher('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),body:JSON.stringify({model:requestedModel,messages,tools:agentTools.filter(t=>mode==='execute'||t.function.name!=='propose_changes'),max_tokens:3000,provider:{require_parameters:false}})});}
- catch(e){const timeout=['TimeoutError','AbortError'].includes((e as Error)?.name);return modelFailure(new AgentModelError(timeout?'OpenRouter demorou a responder. Nenhuma alteração foi realizada.':'Não foi possível conectar ao OpenRouter. Nenhuma alteração foi realizada.',null,null,timeout?'timeout':'network',requestedModel));}
- let payload:any;try{payload=await response.json();}catch{return modelFailure(response.ok?new AgentModelError('OpenRouter retornou uma resposta inválida. Nenhuma alteração foi realizada.',response.status,null,'invalid_response',requestedModel):classifyAgentError(response.status,null,requestedModel));}
+ try{response=await fetcher('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},signal:AbortSignal.timeout(timeoutMs),body:JSON.stringify({model:providerModel(requestedModel),messages,tools:agentTools.filter(t=>mode==='execute'||t.function.name!=='propose_changes'),max_tokens:3000,provider:{require_parameters:false}})});}
+ catch(e){const timeout=isTimeout(e);return modelFailure(new AgentModelError(timeout?'OpenRouter demorou a responder. Nenhuma alteração foi realizada.':'Não foi possível conectar ao OpenRouter. Nenhuma alteração foi realizada.',null,null,timeout?'timeout':'network',requestedModel));}
+ let payload:any;try{payload=await response.json();}catch(e){
+  // O limite de tempo também vale para a leitura do corpo, depois do status 200.
+  if(isTimeout(e))return modelFailure(new AgentModelError('OpenRouter demorou a responder. Nenhuma alteração foi realizada.',response.status,null,'timeout',requestedModel));
+  return modelFailure(response.ok?new AgentModelError('OpenRouter retornou uma resposta inválida. Nenhuma alteração foi realizada.',response.status,null,'invalid_response',requestedModel):classifyAgentError(response.status,null,requestedModel));}
  if(!response.ok||payload?.error)return modelFailure(classifyAgentError(response.status,payload,requestedModel));
  if(requestedModel==='openrouter/free'){
   if(typeof payload?.model!=='string'||!(payload.model.endsWith(':free')||payload.model==='openrouter/free')||Number(payload.usage?.cost??0)>0)return modelFailure(new AgentModelError('Resposta recusada: a opção gratuita aceita apenas modelos gratuitos. Nenhuma alteração foi realizada.',response.status,null,'paid_model',requestedModel));
- }else if(payload?.model!==requestedModel)return modelFailure(new AgentModelError('OpenRouter retornou um modelo diferente do Gemini selecionado. Nenhuma alteração foi realizada.',response.status,null,'unexpected_model',requestedModel));
+ }else if(!matchesServedModel(requestedModel,payload?.model))return modelFailure(new AgentModelError('OpenRouter retornou um modelo diferente do Gemini selecionado. Nenhuma alteração foi realizada.',response.status,null,'unexpected_model',requestedModel));
  const message=payload.choices?.[0]?.message;if(!message||(typeof message.content!=='string'&&!Array.isArray(message.tool_calls))||(!message.content&&!message.tool_calls?.length))return modelFailure(new AgentModelError('O modelo retornou uma resposta vazia. Nenhuma alteração foi realizada.',response.status,null,'invalid_response',requestedModel));
  return {message,model:payload.model};
 }

@@ -5,7 +5,7 @@ Implementação de 8 de outubro de 2026. Migração aplicada e função publicad
 ## Comportamento
 
 - Cada captura oferece os perfis Gratuito, Luna e Gemini. A escolha é salva na conta e reutilizada nas próximas capturas. O modelo geral do chat continua configurado separadamente.
-- Gratuito usa `openrouter/free` para extração e `inception/mercury-decide:free` para decisões; Luna usa `openai/gpt-6-luna` e `openai/gpt-6-luna-decisions`; Gemini usa `google/gemini-2.5-flash`, com decisões representadas em JSON.
+- Gratuito usa `openrouter/free` para extração e `inception/mercury-decide:free` para decisões; Luna usa `openai/gpt-6-luna` e `openai/gpt-6-luna-decisions`; Gemini usa `google/gemini-3.1-flash-lite` (ver IA_MODELO_PADRAO.md), com decisões representadas em JSON.
 - O perfil fica registrado na captura. Uma tentativa com erro pode ser refeita com outro perfil. Uma captura já processada retorna as mesmas tarefas, sem duplicação.
 - O texto fornece título, descrição, área, situação, labels, prazo de entrega, acompanhamento e pessoas envolvidas. Datas relativas usam a data original da captura em America/Sao_Paulo, inclusive nas novas tentativas.
 - Prazo de entrega e acompanhamento são distintos. Quando uma tarefa está aguardando alguém e não informa acompanhamento, o sistema sugere o dia seguinte. Datas ambíguas ficam sem preenchimento e geram aviso.

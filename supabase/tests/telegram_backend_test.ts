@@ -29,7 +29,7 @@ Deno.test('digest uses owner-scoped snapshots, private keys stay out of prompts,
  };
  try{
   const result=await summary(uid,'2026-10-07');assert(result.date==='2026-10-07','correct digest date');const data=JSON.parse(prompt.messages[1].content);assert(data.dates.tomorrow==='2026-10-08','next day');assert(!JSON.stringify(data).includes('private-id'),'internal task IDs omitted');assert(data.calendarSync.range_end==='2026-10-02T00:00:00Z','freshness exposed to summarizer');
-  paid=true;await summary(uid,'2026-10-07');assert(prompt.model==='google/gemini-2.5-flash','Telegram follows global paid model');paid=false;
+  paid=true;await summary(uid,'2026-10-07');assert(prompt.model==='google/gemini-3.1-flash-lite','Telegram follows global paid model');paid=false;
   const sent=await sendDigest(uid,'2026-10-07');assert(sent.messageId===7&&sends===1,'message confirmation');
   aiFail=true;let failed=false;try{await sendDigest(uid);}catch{failed=true;}assert(failed&&sends===1,'failed AI sends no message');
   aiFail=false;changed=true;failed=false;try{await sendDigest(uid,'2026-10-07');}catch{failed=true;}assert(failed&&sends===1,'disabled schedule cannot send');
