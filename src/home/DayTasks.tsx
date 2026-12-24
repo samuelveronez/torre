@@ -9,7 +9,7 @@ import type {Task} from '../task';
 const time=(iso:string)=>new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const dayDiff=(a:string,b:string)=>Math.round((Date.parse(a+'T12:00')-Date.parse(b+'T12:00'))/86400000);
 
-function statusText(t:Task,day:string){
+export function statusText(t:Task,day:string){
  if(t.situation==='waiting')return {text:`Depende de ${t.waitingFor||'—'}${t.followUp?` · acompanhar ${new Date(t.followUp+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}`:''}`,color:undefined};
  if(t.at&&time(t.at)&&new Date(t.at).toDateString()===new Date(day+'T12:00').toDateString())return {text:`${t.reservationKind==='reminder'?'Lembrete':'Reservada'} ${time(t.at)}`,color:undefined};
  if(t.due&&t.due<day){const d=-dayDiff(t.due,day);return {text:d===1?'Venceu ontem':`Venceu há ${d} dias`,color:'var(--tc-danger)'};}

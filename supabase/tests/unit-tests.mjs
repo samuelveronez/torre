@@ -164,6 +164,42 @@ tests.push({name:'Jornada aceita minutos quebrados e desconta o almoço da capac
  hours[1].lunch={enabled:true,start:7,end:8};
  assert.equal(dayLoad(new Date('2026-10-19T12:00:00'),hours,[]).capacity,9.5*60);
 }});
+const {dayOverview,featuredPosition,formatMinutes,orderFocus,orderTasks}=await import('../../src/home/dayModel.ts');
+const dayTask=(id,fields={})=>({id,title:id,area:'Pessoal',minutes:30,due:'',source:'Torre',done:false,...fields});
+tests.push({name:'Nova Home separa grupos sem repetir tarefa e conta concluídas pelo dia real',run(){
+ const date=new Date('2026-10-05T12:00:00');
+ const rows=[
+  dayTask('foco',{focusDate:'2026-10-05',due:'2026-10-01',minutes:45}),
+  dayTask('atrasada',{due:'2026-10-02'}),
+  dayTask('hoje',{due:'2026-10-05'}),
+  dayTask('retorno',{situation:'waiting',followUp:'2026-10-05'}),
+  dayTask('retorno futuro',{situation:'waiting',followUp:'2026-10-09'}),
+  dayTask('sem data'),
+  dayTask('concluída hoje',{done:true,completedAt:new Date('2026-10-05T23:30:00').toISOString()}),
+  dayTask('concluída ontem',{done:true,due:'2026-10-05',completedAt:new Date('2026-10-04T23:30:00').toISOString()}),
+ ];
+ const view=dayOverview(rows,date);
+ const ids=list=>list.map(t=>t.id);
+ assert.deepEqual(ids(view.planned),['foco','atrasada','hoje','retorno']);
+ assert.deepEqual(ids(view.focus),['foco']);
+ assert.deepEqual(ids(view.late),['atrasada']);
+ assert.deepEqual(ids(view.waiting),['retorno']);
+ assert.deepEqual(ids(view.completed),['concluída hoje']);
+ assert.equal(view.plannedMinutes,135);
+}});
+tests.push({name:'Nova Home ordena sem alterar a lista e mantém o destaque escolhido',run(){
+ const rows=[dayTask('a',{minutes:60,due:''}),dayTask('b',{minutes:15,priority:'high',due:'2026-10-06'}),dayTask('c',{minutes:30,priority:'low',due:'2026-10-05'})];
+ const ids=list=>list.map(t=>t.id);
+ assert.deepEqual(ids(orderTasks(rows,'due')),['a','b','c']);
+ assert.deepEqual(ids(orderTasks(rows,'duration')),['b','c','a']);
+ assert.deepEqual(ids(orderTasks(rows,'priority')),['b','c','a']);
+ assert.deepEqual(ids(orderFocus(rows,'due')),['c','b','a']);
+ assert.deepEqual(ids(rows),['a','b','c']);
+ assert.equal(featuredPosition(rows,'c'),2);
+ assert.equal(featuredPosition(rows,'concluída'),0);
+ assert.equal(formatMinutes(0),'0 min');
+ assert.equal(formatMinutes(135),'2 h 15 min');
+}});
 let failed=0;
 for(const {name,run} of tests){try{await run();console.log('PASS '+name);}catch(error){failed++;console.error('FAIL '+name,error.message);}}
 console.log(`${tests.length-failed}/${tests.length} testes passaram`);

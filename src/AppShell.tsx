@@ -26,6 +26,9 @@ type Props={
  onArea:(area:string)=>void;
  onQuery:(query:string)=>void;
  onNew:()=>void;
+ theme:'light'|'dark';
+ onTheme:(theme:'light'|'dark')=>void;
+ onSearch:()=>void;
  onLabel:(id:string)=>void;
  onDropLabel:(taskIds:string[],labelId:string)=>void;
  onSaveLabel:(value:LabelDraft,id?:string)=>Promise<boolean>;
@@ -44,7 +47,7 @@ function useMedia(query:string){
 }
 
 export function AppShell(props:Props){
- const {userId,email,account,counts,labels,labelFilter,labelsBusy,labelError,children,page,area,query,onPage,onArea,onQuery,onNew,onLabel,onDropLabel,onSaveLabel,onArchiveLabel}=props;
+ const {userId,email,account,counts,labels,labelFilter,labelsBusy,labelError,children,page,area,query,onPage,onArea,onQuery,onNew,theme,onTheme,onSearch,onLabel,onDropLabel,onSaveLabel,onArchiveLabel}=props;
  const narrow=useMedia('(max-width:1023px)');
  const phone=useMedia('(max-width:767px)');
  const [menuOpen,setMenuOpen]=useState(false);
@@ -71,7 +74,7 @@ export function AppShell(props:Props){
    : sidebar}
   <div className="app-content">
    <Topbar title={pageTitle} agentPage={agentPage} phone={phone} narrow={narrow} compact={compact} menuOpen={menuOpen} area={area} query={query} email={email} account={account}
-    onMenu={()=>setMenuOpen(true)} onToggleCompact={()=>setCompact(v=>!v)} onArea={onArea} onQuery={onQuery} onNew={onNew}/>
+    onMenu={()=>setMenuOpen(true)} onToggleCompact={()=>setCompact(v=>!v)} onArea={onArea} onQuery={onQuery} onNew={onNew} theme={theme} onTheme={onTheme} onSearch={onSearch}/>
    {children}
    {bottomNav&&<div aria-hidden="true" className="h-24 shrink-0"/>}
   </div>

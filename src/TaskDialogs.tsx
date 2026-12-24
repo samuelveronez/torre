@@ -29,9 +29,9 @@ export function ModalShell({title,description,onClose,children,footer,formId,onS
  </Dialog>;
 }
 
-type NewTaskProps={defaultPerson?:string;labels:Label[];people:{id:string;name:string}[];ensurePerson:(name:string)=>Promise<{id:string;name:string}>;defaultArea:Area;defaultLabelIds:string[];message:string;onClose:()=>void;onCreate:(task:Task)=>Promise<boolean>};
+type NewTaskProps={defaultPerson?:string;defaultDue?:string;labels:Label[];people:{id:string;name:string}[];ensurePerson:(name:string)=>Promise<{id:string;name:string}>;defaultArea:Area;defaultLabelIds:string[];message:string;onClose:()=>void;onCreate:(task:Task)=>Promise<boolean>};
 
-export function NewTaskDialog({defaultPerson,labels,people,ensurePerson,defaultArea,defaultLabelIds,message,onClose,onCreate}:NewTaskProps){
+export function NewTaskDialog({defaultPerson,defaultDue,labels,people,ensurePerson,defaultArea,defaultLabelIds,message,onClose,onCreate}:NewTaskProps){
  const [personName,setPersonName]=useState(defaultPerson??'');
  const [area,setArea]=useState<Area>(defaultArea);
  const [labelIds,setLabelIds]=useState<string[]>(defaultLabelIds);
@@ -80,7 +80,7 @@ export function NewTaskDialog({defaultPerson,labels,people,ensurePerson,defaultA
    <Seg label="Área" value={area} onChange={setArea} options={[{value:'Profissional',label:'Profissional'},{value:'Pessoal',label:'Pessoal'}]}/>
   </div>
   <div className="tc-grid3">
-   <div className="f"><label className="lab" htmlFor="nt-due">Prazo</label><input id="nt-due" className="inp" name="due" type="date"/></div>
+   <div className="f"><label className="lab" htmlFor="nt-due">Prazo</label><input id="nt-due" className="inp" name="due" type="date" defaultValue={defaultDue}/></div>
    <div className="f"><label className="lab" htmlFor="nt-min">Duração</label>
     <select id="nt-min" className="inp" name="minutes" defaultValue={30}>{durationOptions.map(m=><option key={m} value={m}>{m} min</option>)}</select>
    </div>

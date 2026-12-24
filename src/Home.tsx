@@ -13,11 +13,11 @@ import {dateKey,dayGroups,newest} from './taskView';
 import {slotAt,reservationWarning,workHoursWarning} from './scheduling';
 import {AllDayAgenda,TimedAgenda,eventsForDay} from './AgendaEvents';
 
-type Props={filters?:React.ReactNode;hours?:Hours[];onFocus?:(id:string,date:string)=>Promise<boolean>;allTasks:Task[];onClearFilters:()=>void;showDeclined:boolean;onShowDeclined:(value:boolean)=>void;date:Date;onDate:(d:Date)=>void;tasks:Task[];features:Features;newIds:string[];onOpen:(id:string)=>void;onComplete:(id:string)=>void;onPlan:(id:string)=>void;onPlace:(id:string,day:string,time:string)=>Promise<boolean|undefined>;onCapture:()=>void;onWeek:(suggest:boolean)=>void};
+type Props={filters?:React.ReactNode;hours?:Hours[];onFocus?:(id:string,date:string)=>Promise<boolean>;allTasks:Task[];onClearFilters:()=>void;showDeclined:boolean;onShowDeclined:(value:boolean)=>void;date:Date;onDate:(d:Date)=>void;tasks:Task[];features:Features;newIds:string[];onOpen:(id:string)=>void;onComplete:(id:string)=>void;onPlan:(id:string)=>void;onPlace:(id:string,day:string,time:string)=>Promise<boolean|undefined>;onCapture:()=>void;onWeek:(suggest:boolean)=>void;onNewHome:()=>void};
 const clock=(value:number)=>new Date(value).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const capitalize=(text:string)=>text.charAt(0).toUpperCase()+text.slice(1);
 
-export default function Home({filters,hours,onFocus,allTasks,onClearFilters,showDeclined,onShowDeclined,date,onDate,tasks,features,newIds,onOpen,onComplete,onPlan,onPlace,onWeek}:Props){
+export default function Home({filters,hours,onFocus,allTasks,onClearFilters,showDeclined,onShowDeclined,date,onDate,tasks,features,newIds,onOpen,onComplete,onPlan,onPlace,onWeek,onNewHome}:Props){
  const range=useAgendaRange();
  const [focusOrder,setFocusOrder]=useState('current');
  const [choosing,setChoosing]=useState(false),[planning,setPlanning]=useState(''),[tab,setTab]=useState('tasks'),[now,setNow]=useState(new Date()),[drag,setDrag]=useState<number|null>(null),[dragId,setDragId]=useState('');
@@ -59,6 +59,7 @@ export default function Home({filters,hours,onFocus,allTasks,onClearFilters,show
     </label>
     <button className="btn" style={{marginLeft:4}} onClick={()=>onWeek(false)}><CalendarDays size={16} aria-hidden="true"/>Planejar semana</button>
     <button className="btn" onClick={()=>onWeek(true)}><Clock size={16} aria-hidden="true"/>Sugerir horários</button>
+    <button className="btn btn-g" onClick={onNewHome}>Usar a nova Home</button>
    </div>
   </div>
   {filters}

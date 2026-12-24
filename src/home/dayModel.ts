@@ -1,0 +1,66 @@
+import {priorityRank} from '../priority';
+import type {Task} from '../task';
+import {dateKey,dayGroups} from '../taskView';
+
+export type DayView='all'|'focus'|'waiting'|'late'|'done';
+export type DayOrder='due'|'duration'|'priority';
+export type DayOverview={
+ day:string;
+ focus:Task[];
+ late:Task[];
+ today:Task[];
+ follow:Task[];
+ waiting:Task[];
+ planned:Task[];
+ completed:Task[];
+ plannedMinutes:number;
+};
+
+/** Everything the day screen shows, derived from real tasks. Completed counts what was finished on that calendar day. */
+export function dayOverview(tasks:Task[],date:Date):DayOverview{
+ const day=dateKey(date);
+ const groups=dayGroups(tasks,date);
+ const focus=groups.today.filter(t=>t.focusDate===day);
+ const today=groups.today.filter(t=>t.focusDate!==day);
+ const planned=[...focus,...groups.late,...today,...groups.follow];
+ const completed=tasks
+  .filter(t=>t.done&&t.completedAt&&dateKey(new Date(t.completedAt))===day)
+  .sort((a,b)=>Date.parse(b.completedAt!)-Date.parse(a.completedAt!));
+ return {
+  day,
+  focus,
+  late:groups.late,
+  today,
+  follow:groups.follow,
+  waiting:planned.filter(t=>t.situation==='waiting'),
+  planned,
+  completed,
+  plannedMinutes:planned.reduce((sum,t)=>sum+t.minutes,0),
+ };
+}
+
+/** Orders one group. "due" keeps the order the group already has (reservation time, due date, follow-up date). */
+export function orderTasks(rows:Task[],order:DayOrder):Task[]{
+ if(order==='duration')return [...rows].sort((a,b)=>a.minutes-b.minutes);
+ if(order==='priority')return [...rows].sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority));
+ return rows;
+}
+
+/** Focus tasks have no natural order, so "due" sorts them by date, with undated ones last. */
+export function orderFocus(rows:Task[],order:DayOrder):Task[]{
+ if(order!=='due')return orderTasks(rows,order);
+ return [...rows].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+}
+
+/** Keeps the chosen highlight while it is still in focus; otherwise falls back to the first focus task. */
+export function featuredPosition(focus:Task[],chosenId:string):number{
+ return Math.max(0,focus.findIndex(t=>t.id===chosenId));
+}
+
+export function formatMinutes(minutes:number):string{
+ const hours=Math.floor(minutes/60);
+ const rest=minutes%60;
+ return [hours?`${hours} h`:'',rest?`${rest} min`:''].filter(Boolean).join(' ')||'0 min';
+}
+
+export const plural=(count:number,one:string,many:string)=>`${count} ${count===1?one:many}`;

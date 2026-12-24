@@ -66,3 +66,13 @@ Branch `ui/shadcn-layout`.
 
 - Combinados de Pessoas e conversas (2026-12-24): ao usar **Salvar e criar tarefas**, a tarefa em **Aguardando retorno** recebe o vínculo com o cadastro se o nome informado corresponder a uma pessoa da conta, ignorando maiúsculas, minúsculas e espaços nas pontas. Nomes sem cadastro continuam como texto. A ata, a tarefa e o vínculo são gravados na mesma transação. A regra vale para novas tarefas criadas por combinado.
   - **Publicação (dono):** aplicar a migration `20261224191120_conversation_task_person.sql` no Supabase. A mudança entra em vigor pelo RPC existente e dispensa um novo build do site ou deploy de Edge Function.
+
+# Nova Home implementada no app (2026-12-24)
+
+- [x] Protótipo Home premium v3 portado para `src/home/` (`DayHome`, `FocusCard`, `DayList`, `DayRow`, `DayContext`; regras em `dayModel.ts`), com estilos `dh-*` em `src/ui-kit.css` e a fonte e as cores do app. Usa dados reais. Sem mudança de banco ou Edge Function.
+- **Home anterior preservada a pedido do dono, por um tempo.** `src/Home.tsx` continua com agenda, arrastar para horário e Sincronizar. A troca é feita por **Voltar à Home anterior** (rodapé da nova) e **Usar a nova Home** (topo da anterior). A escolha fica salva em cada navegador (`home-version`). Não apagar `Home.tsx`, `DayTasks.tsx`, `SummaryCards.tsx` nem seus estilos sem confirmação do dono.
+- **Decisões do dono:** escopo Home e topo, sem mexer no menu lateral; atalho **Planejar semana** ao lado da data; sem foco escolhido, o cartão principal some. Tarefas sem data entram em foco pela aba **Em foco** → **Escolher tarefas**.
+- **Progresso do dia:** concluídas são as tarefas com data de conclusão naquele dia; o total soma as abertas do dia.
+- **Topo em todas as telas:** botão de tema, `Ctrl+K` leva à busca e `C` abre a captura (antes, `Ctrl+K` abria a captura). Os atalhos não agem sobre um diálogo ou menu aberto, e `C` não age durante a digitação. Enter na busca abre Tarefas quando a tela atual não filtra tarefas.
+- **Testes:** `supabase/tests/home_ui.mjs` (novo), `agenda_ui.mjs` (agora na Home anterior) e `scripts/ui-smoke.mjs` (as duas versões, 4 abas em paralelo).
+- [ ] `capture_profiles_ui.mjs` está desatualizado desde `910f286`: ainda procura o campo "Nome ou equipe", removido do app.

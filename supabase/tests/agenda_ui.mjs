@@ -42,6 +42,7 @@ await context.addInitScript(({user,userId})=>{
  const token=btoa(JSON.stringify({alg:'HS256',typ:'JWT'}))+'.'+btoa(JSON.stringify({sub:userId,role:'authenticated',exp:4102444800}))+'.test';
  localStorage.setItem('sb-nvxwqrpztecrvrxoddxf-auth-token',JSON.stringify({access_token:token,refresh_token:'test',token_type:'bearer',expires_at:4102444800,expires_in:3600,user}));
  localStorage.setItem(`torre:${userId}:page`,JSON.stringify('Home'));
+ localStorage.setItem(`torre:${userId}:home-version`,JSON.stringify('classic'));
 },{user,userId});
 const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
 try {
