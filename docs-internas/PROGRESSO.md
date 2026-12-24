@@ -62,3 +62,4 @@ Branch `ui/shadcn-layout`.
 
 - Modelo pago trocado (2026-12-24): o OpenRouter retirou o `google/gemini-2.5-flash`; a opção paga passa a chamar `google/gemini-3.1-flash-lite` (`_shared/paidModel.ts`). No Modo IA, estouro de tempo na leitura da resposta agora aparece como demora (antes, "resposta inválida"), com até 60 s por chamada e 125 s por pedido. Sem migration.
   - **Publicação (dono):** `supabase functions deploy torre-integrations torre-conversations torre-telegram-settings torre-telegram-webhook torre-telegram-worker` e depois o site (`npm run build && npm run publish:docs`).
+  - **Publicado em 2026-12-24** (a pedido do dono, pelo conector do Supabase): as cinco funções têm no painel só um `index.ts` que importa o código de `main` fixado no commit `07ab606` (empacotado no deploy, `verify_jwt=false` mantido). Um `supabase functions deploy` normal volta a enviar os arquivos do repositório; atenção a `--no-verify-jwt`. Site publicado em `d6cce20`.
