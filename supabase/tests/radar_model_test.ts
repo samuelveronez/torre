@@ -1,4 +1,6 @@
 import {radarLabelId,isRadarTheme,executableTasks,nextReviewDate,reviewPending,saoPauloDay,filterThemes,sortThemes,radarCounters,linkedActions,noFilters,emptyDraft,linkableTasks,withInterval,draftError,newThemeArgs,draftFromTheme,draftChanged,type RadarTheme} from '../../src/radar/radarModel.ts';
+import {groupThemes,themeLabelOptions,toggleLabel} from '../../src/radar/themeGroups.ts';
+import type {Label} from '../../src/features.ts';
 import {dayGroups} from '../../src/taskView.ts';
 import type {Task} from '../../src/task.ts';
 const task=(id:string,fields:Partial<Task>={}):Task=>({id,title:id,area:'Profissional',minutes:30,due:'',source:'Torre',done:false,createdAt:'2026-10-01T12:00:00',...fields});
@@ -80,7 +82,7 @@ Deno.test('Novo tema: padrões, mudança de periodicidade e argumentos sem prazo
  equal(draftError({...draft,title:'  Contrato  '}),'');
  const filled={...draft,title:' Contrato ',description:'x',notes:'n',temperature:'critico' as const};
  const args=newThemeArgs('id-1',filled,[{name:'Ana',personId:null,role:'involved'}]);
- equal(args.p_fields,{title:'Contrato',description:'x',area:'personal'});
+ equal(args.p_fields,{title:'Contrato',description:'x',area:'personal',label_ids:[]});
  equal(args.p_radar,{temperature:'critico',review_interval_days:15,next_review_date:'2026-11-14',notes:'n'});
  equal('due_date' in args.p_fields,false);
 });
@@ -90,6 +92,33 @@ Deno.test('Detalhe do tema: rascunho espelha tema e detecta alteração',()=>{
  equal([draft.title,draft.description,draft.notes,draft.nextReview,draft.personName],['t','d','n','2026-11-01','Ana']);
  equal(draftChanged(draft,draftFromTheme(t)),false);
  equal(draftChanged(draft,{...draft,notes:'outro'}),true);
+});
+const label=(id:string,name:string,fields:Partial<Label>={}):Label=>({id,name,description:'',color:'#000',area:'both',archived:false,...fields});
+const groupingLabels=[label('radar','Radar'),label('p','Portal'),label('c','Contratos'),label('old','Antiga',{archived:true}),label('home','Casa',{area:'personal'})];
+Deno.test('Radar por label: ordem alfabética, tema em dois grupos, "Sem label" no fim e Radar nunca vira grupo',()=>{
+ const themes=[
+  theme('dois',{},{labelIds:['radar','p','c']}),
+  theme('portal',{},{labelIds:['radar','p']}),
+  theme('arquivada',{},{labelIds:['radar','old']}),
+  theme('nenhuma',{},{labelIds:['radar']}),
+ ];
+ const groups=groupThemes(themes,groupingLabels,'radar');
+ equal(groups.map(g=>[g.name,g.items.map(t=>t.task.id)]),[['Contratos',['dois']],['Portal',['dois','portal']],['Sem label',['arquivada','nenhuma']]]);
+ equal(radarCounters(themes).monitored,4);
+ equal(groupThemes([],groupingLabels,'radar'),[]);
+});
+Deno.test('Labels do tema: opções por área, arquivada só se já marcada, e troca preserva Radar e arquivada',()=>{
+ equal(themeLabelOptions(groupingLabels,'Profissional',['radar'],'radar').map(l=>l.id),['c','p']);
+ equal(themeLabelOptions(groupingLabels,'Profissional',['radar','old','home'],'radar').map(l=>l.id),['old','home','c','p']);
+ equal(toggleLabel(['radar','old'],'p'),['radar','old','p']);
+ equal(toggleLabel(['radar','old','p'],'p'),['radar','old']);
+});
+Deno.test('Rascunho do tema: labels sem Radar, sem diferença por ordem, e enviadas ao criar',()=>{
+ const draft=draftFromTheme(theme('t',{},{labelIds:['radar','p','c']}),'radar');
+ equal(draft.labelIds,['p','c']);
+ equal(draftChanged(draft,{...draft,labelIds:['c','p']}),false);
+ equal(draftChanged(draft,{...draft,labelIds:['c']}),true);
+ equal(newThemeArgs('id',emptyDraft('2026-10-30','Pessoal',['p']),[]).p_fields.label_ids,['p']);
 });
 
 Deno.test('Vincular existente: só tarefas abertas que não são temas nem já ligadas ao tema',()=>{

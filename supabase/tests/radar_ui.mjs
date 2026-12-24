@@ -16,6 +16,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||und
 
 const uid='10000000-0000-4000-8000-000000000001';
 const radarLabel='20000000-0000-4000-8000-000000000001';
+const contracts='20000000-0000-4000-8000-000000000002';
+const portal='20000000-0000-4000-8000-000000000003';
 const themeA='30000000-0000-4000-8000-000000000001';
 const themeB='30000000-0000-4000-8000-000000000002';
 const plain='30000000-0000-4000-8000-000000000003';
@@ -28,7 +30,9 @@ const tables={
   task(themeB,'Orçamento 2027'),
   task(plain,'Enviar relatório',{due_date:day(-3)}),
  ],
- torre_labels:[{id:radarLabel,user_id:uid,name:'Radar',description:'',color:'#2563eb',archived:false,area:'both'}],
+ torre_labels:[{id:radarLabel,user_id:uid,name:'Radar',description:'',color:'#2563eb',archived:false,area:'both'},
+  {id:portal,user_id:uid,name:'Portal',description:'',color:'#0f766e',archived:false,area:'both'},
+  {id:contracts,user_id:uid,name:'Contratos',description:'',color:'#b45309',archived:false,area:'both'}],
  torre_task_labels:[
   {user_id:uid,task_id:themeA,label_id:radarLabel},
   {user_id:uid,task_id:themeB,label_id:radarLabel},
@@ -38,6 +42,7 @@ const tables={
 };
 const writes=[];
 const errors=[];
+let failLabels=false;
 
 const context=await browser.newContext({viewport:{width:1440,height:1000},timezoneId:'America/Sao_Paulo'});
 await context.route('https://nvxwqrpztecrvrxoddxf.supabase.co/**',async route=>{
@@ -58,7 +63,7 @@ await context.route('https://nvxwqrpztecrvrxoddxf.supabase.co/**',async route=>{
   const body=req.postDataJSON();
   writes.push({rpc:'torre_create_radar_theme',body});
   tables.torre_tasks.push(task(body.p_task,body.p_fields.title,{description:body.p_fields.description,area:body.p_fields.area}));
-  tables.torre_task_labels.push({user_id:uid,task_id:body.p_task,label_id:radarLabel});
+  for(const label_id of [radarLabel,...body.p_fields.label_ids])tables.torre_task_labels.push({user_id:uid,task_id:body.p_task,label_id});
   tables.torre_radar.push({task_id:body.p_task,user_id:uid,last_reviewed_at:null,updated_at:'2026-10-30T12:00:00Z',temperature:body.p_radar.temperature,review_interval_days:body.p_radar.review_interval_days,next_review_date:body.p_radar.next_review_date,notes:body.p_radar.notes});
   return reply(null);
  }
@@ -66,6 +71,13 @@ await context.route('https://nvxwqrpztecrvrxoddxf.supabase.co/**',async route=>{
   const body=req.postDataJSON();
   writes.push({rpc:'torre_link_task_to_radar',body});
   tables.torre_tasks.find(row=>row.id===body.p_task).radar_task_id=body.p_theme;
+  return reply(null);
+ }
+ if(url.pathname.endsWith('/rpc/torre_set_task_labels')){
+  const body=req.postDataJSON();
+  writes.push({rpc:'torre_set_task_labels',body});
+  if(failLabels)return reply({message:'falha simulada'},400);
+  tables.torre_task_labels=[...tables.torre_task_labels.filter(row=>row.task_id!==body.p_task),...body.p_labels.map(label_id=>({user_id:uid,task_id:body.p_task,label_id}))];
   return reply(null);
  }
  if(url.pathname.includes('/rpc/'))return reply(null);
@@ -121,6 +133,46 @@ try{
  assert.equal(await page.getByText('Orçamento 2027').count(),0);
  await page.getByLabel('Temperatura',{exact:true}).selectOption('todas');
 
+ // Grupos por label: classificar pela linha, desfazer, falha, dois grupos, recolher, buscar e lista única.
+ const labelsOf=id=>tables.torre_task_labels.filter(row=>row.task_id===id).map(row=>row.label_id).sort();
+ const group=name=>page.getByRole('region',{name,exact:true});
+ const pick=async(scope,theme,label)=>{
+  await scope.getByRole('button',{name:new RegExp(`abel(s)? de ${theme}`)}).click();
+  assert.equal(await page.getByRole('menuitemcheckbox',{name:'Radar'}).count(),0);
+  await page.getByRole('menuitemcheckbox',{name:label}).click();
+ };
+ await group('Sem label').getByText('Programa de integração').waitFor();
+ await pick(group('Sem label'),'Programa de integração','Contratos');
+ await group('Contratos').getByText('Programa de integração').waitFor();
+ assert.deepEqual(labelsOf(themeA),[radarLabel,contracts]);
+ await page.waitForFunction(id=>document.activeElement?.getAttribute('data-theme-row')===id,themeA);
+ await page.getByRole('button',{name:'Desfazer'}).click();
+ await group('Contratos').waitFor({state:'detached'});
+ assert.deepEqual(labelsOf(themeA),[radarLabel]);
+ failLabels=true;
+ await pick(group('Sem label'),'Programa de integração','Contratos');
+ await page.getByText('Não foi possível salvar as labels do tema.').waitFor();
+ assert.equal(await group('Contratos').count(),0);
+ failLabels=false;
+ await pick(group('Sem label'),'Programa de integração','Contratos');
+ await group('Contratos').waitFor();
+ await pick(group('Contratos'),'Programa de integração','Portal');
+ await group('Portal').getByText('Também em Contratos').waitFor();
+ assert.equal(await page.locator('.tc-summary > div').first().innerText().then(text=>text.replace(/\s+/g,' ')),'Monitorados 2');
+ if(process.env.RADAR_SHOT_DIR)await page.screenshot({path:process.env.RADAR_SHOT_DIR+'/radar-grupos.png'});
+ await group('Contratos').getByRole('button',{name:/^Contratos/}).click();
+ assert.equal(await group('Contratos').getByText('Programa de integração').count(),0);
+ await page.reload();
+ await group('Contratos').waitFor();
+ assert.equal(await group('Contratos').getByText('Programa de integração').count(),0);
+ await page.getByLabel('Buscar temas').fill('integracao');
+ await group('Contratos').getByText('Programa de integração').waitFor();
+ assert.equal(await group('Sem label').count(),0);
+ await page.getByLabel('Buscar temas').fill('');
+ assert.equal(await group('Contratos').getByText('Programa de integração').count(),0);
+ await page.getByRole('button',{name:'Lista única'}).click();
+ assert.equal(await page.getByRole('region',{name:'Temas',exact:true}).locator('.rd-row').count(),2);
+
  // CA02/CA03/CA12: o detalhe edita tudo numa tela; mudar temperatura e periodicidade preserva o texto.
  await page.getByText('Programa de integração').click();
  const notes=page.getByLabel('Anotações e contexto atual');
@@ -138,6 +190,13 @@ try{
  assert.equal(recordA.temperature,'atencao');
  assert.equal(recordA.review_interval_days,30);
  assert.equal(recordA.notes,'Contexto atualizado em reunião');
+
+ // Labels no detalhe: salva sem perder a label Radar.
+ await page.getByRole('group',{name:'Labels'}).getByRole('button',{name:'Portal'}).click();
+ await page.getByText('● Alterações não salvas').waitFor();
+ await page.getByRole('button',{name:'Salvar',exact:true}).click();
+ await page.getByText('Tema salvo.').waitFor();
+ assert.deepEqual(labelsOf(themeA),[radarLabel,contracts]);
 
  // CA04: revisar grava a data e agenda a próxima; nenhuma tarefa nasce.
  const tasksBefore=tables.torre_tasks.length;
@@ -177,9 +236,11 @@ try{
 
  // CA11/CA12: "Novo tema" cria tudo de uma vez (RPC), sem prazo, e o tema aparece na lista.
  await page.keyboard.press('Escape');
- await page.getByRole('button',{name:'Novo tema'}).click();
+ await page.getByRole('button',{name:'Por label'}).click();
+ await page.getByRole('button',{name:'Novo tema em Contratos'}).click();
  const dialog=page.getByRole('dialog',{name:'Novo tema'});
  await dialog.waitFor();
+ assert.equal(await dialog.getByRole('button',{name:'Contratos',pressed:true}).count(),1);
  await dialog.getByRole('button',{name:'Criar tema'}).click();
  await dialog.getByText('Informe um título para o tema.').waitFor();
  assert.equal(writes.some(w=>w.rpc==='torre_create_radar_theme'),false);
@@ -193,7 +254,7 @@ try{
  await dialog.getByRole('button',{name:'Criar tema'}).click();
  await page.getByText('Mudança de escola').first().waitFor();
  const call=writes.find(w=>w.rpc==='torre_create_radar_theme').body;
- assert.deepEqual(call.p_fields,{title:'Mudança de escola',description:'Avaliar opções para 2027',area:'personal'});
+ assert.deepEqual(call.p_fields,{title:'Mudança de escola',description:'Avaliar opções para 2027',area:'personal',label_ids:[contracts]});
  assert.deepEqual(call.p_radar,{temperature:'critico',review_interval_days:7,next_review_date:day(7),notes:'Visitas em fevereiro'});
  assert.equal('due_date' in call.p_fields,false);
  const newTheme=tables.torre_tasks.find(row=>row.title==='Mudança de escola');
@@ -228,7 +289,7 @@ try{
  assert.equal(await page.getByText('Mudança de escola').count(),0);
 
  assert.deepEqual(errors,[]);
- console.log('PASS: Radar lista temas, filtra, edita o tema, revisa, cria tarefa vinculada, vincula tarefa existente, cria tema novo, encerra e mantém temas fora de Meu dia');
+ console.log('PASS: Radar lista temas, filtra, agrupa por label, edita o tema, revisa, cria tarefa vinculada, vincula tarefa existente, cria tema novo, encerra e mantém temas fora de Meu dia');
 }finally{
  await browser.close();
  server?.kill();

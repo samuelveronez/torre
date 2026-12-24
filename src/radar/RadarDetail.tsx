@@ -2,11 +2,12 @@ import {useState} from 'react';
 import {X} from 'lucide-react';
 import {Sheet,SheetContent,SheetTitle,SheetDescription} from '@/components/ui/sheet';
 import {formatDue} from '@/ui-kit/format';
+import type {Label} from '@/features';
 import {priorities,type Priority} from '@/priority';
 import {primaryPerson,type Task} from '@/task';
 import type {useRadar} from './useRadar';
 import {ThemeForm} from './ThemeForm';
-import {draftChanged,draftError,draftFromTheme,linkableTasks,linkedActions,nextReviewDate,reviewPending,type RadarTheme,type ThemeDraft} from './radarModel';
+import {draftChanged,draftError,draftFromTheme,sameLabels,linkableTasks,linkedActions,nextReviewDate,reviewPending,type RadarTheme,type ThemeDraft} from './radarModel';
 
 export type NewAction={title:string;priority:Priority;due:string};
 type Props={
@@ -16,7 +17,8 @@ type Props={
  onClose:()=>void;
  onEditTask:(id:string)=>void;
  people:{id:string;name:string}[];
- onSaveTask:(taskId:string,fields:Pick<ThemeDraft,'title'|'description'|'area'|'personName'>)=>Promise<boolean>;
+ labels:Label[];
+ onSaveTask:(taskId:string,fields:Pick<ThemeDraft,'title'|'description'|'area'|'personName'|'labelIds'>)=>Promise<boolean>;
  onCreateAction:(theme:Task,action:NewAction)=>Promise<boolean>;
  onEnd:()=>Promise<boolean>;
  radarId?:string;
@@ -25,9 +27,9 @@ type Props={
 
 const actionState=(t:Task)=>t.done?'Concluída':t.situation==='waiting'?'Aguardando':'A fazer';
 
-export function RadarDetail({theme,tasks,radar,people,radarId,onRefresh,onClose,onEditTask,onSaveTask,onCreateAction,onEnd}:Props){
+export function RadarDetail({theme,tasks,radar,people,labels,radarId,onRefresh,onClose,onEditTask,onSaveTask,onCreateAction,onEnd}:Props){
  const {task,record}=theme;
- const saved=draftFromTheme(theme);
+ const saved=draftFromTheme(theme,radarId);
  const [draft,setDraft]=useState<ThemeDraft>(saved);
  const [status,setStatus]=useState<'idle'|'saving'|'saved'|'error'>('idle');
  const [problem,setProblem]=useState('');
@@ -55,9 +57,9 @@ export function RadarDetail({theme,tasks,radar,people,radarId,onRefresh,onClose,
   setProblem('');
   setDraft(current=>({...current,title:current.title.trim(),description:current.description.trim()}));
   setStatus('saving');
-  const taskChanged=(['title','description','area','personName'] as const).some(key=>draft[key]!==saved[key]);
+  const taskChanged=(['title','description','area','personName'] as const).some(key=>draft[key]!==saved[key])||!sameLabels(draft.labelIds,saved.labelIds);
   const radarChanged=(['temperature','intervalDays','nextReview','notes'] as const).some(key=>draft[key]!==saved[key]);
-  const taskOk=!taskChanged||await onSaveTask(task.id,{title:draft.title.trim(),description:draft.description.trim(),area:draft.area,personName:draft.personName});
+  const taskOk=!taskChanged||await onSaveTask(task.id,{title:draft.title.trim(),description:draft.description.trim(),area:draft.area,personName:draft.personName,labelIds:draft.labelIds});
   const radarOk=taskOk&&(!radarChanged||await radar.saveSettings(task.id,draft));
   setStatus(taskOk&&radarOk?'saved':'error');
  }
@@ -96,7 +98,7 @@ export function RadarDetail({theme,tasks,radar,people,radarId,onRefresh,onClose,
    </div>
    <hr className="sep"/>
    <div className="tc-panel-body">
-    <ThemeForm draft={draft} onChange={value=>{setDraft(value);setStatus('idle');setProblem('');}} people={people} extraPeople={extraPeople}/>
+    <ThemeForm draft={draft} onChange={value=>{setDraft(value);setStatus('idle');setProblem('');}} people={people} labels={labels} radarId={radarId} extraPeople={extraPeople}/>
     <div className="f">
      <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
       <span className="desc" style={{color:pending?'var(--tc-danger)':undefined}}>{pending?'Revisão pendente':`Próxima revisão em ${formatDue(record.nextReview)}`}</span>

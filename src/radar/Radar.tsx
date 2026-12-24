@@ -1,12 +1,17 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Plus,Search} from 'lucide-react';
-import {primaryPerson,type Task} from '@/task';
+import type {Task} from '@/task';
 import type {Label} from '@/features';
+import {Seg} from '@/ui-kit/Seg';
 import {Sw} from '@/ui-kit/Sw';
+import {usePreference} from '@/uiState';
 import {RadarDetail,type NewAction} from './RadarDetail';
 import {NewThemeDialog} from './NewThemeDialog';
 import {useRadar} from './useRadar';
-import {filterThemes,isRadarTheme,noFilters,radarCounters,radarLabelId,reviewPending,sortThemes,temperatureNames,type RadarFilters,type ThemeDraft,type RadarRecord,type RadarTheme,type Temperature} from './radarModel';
+import {RadarGroup} from './RadarGroup';
+import {ThemeRow} from './ThemeRow';
+import {filterThemes,isRadarTheme,noFilters,radarCounters,radarLabelId,sortThemes,temperatureNames,type RadarFilters,type ThemeDraft,type RadarTheme,type Temperature} from './radarModel';
+import {groupThemes,noLabelGroup} from './themeGroups';
 
 type Props={
  focus?:{key:number;id:string};
@@ -18,25 +23,17 @@ type Props={
  defaultArea:Task['area'];
  onRefresh:()=>Promise<void>;
  onOpenTask:(id:string)=>void;
- onSaveTask:(taskId:string,fields:Pick<ThemeDraft,'title'|'description'|'area'|'personName'>)=>Promise<boolean>;
+ onSaveTask:(taskId:string,fields:Pick<ThemeDraft,'title'|'description'|'area'|'personName'|'labelIds'>)=>Promise<boolean>;
+ onToggleLabel:(taskId:string,labelId:string)=>Promise<boolean>;
  onCreated:()=>void;
  onCreateAction:(theme:Task,action:NewAction)=>Promise<boolean>;
  onClose:(themeId:string)=>Promise<boolean>;
 };
 
-const tones:Record<Temperature,string>={observar:'',atencao:'b-a',critico:'b-r'};
-const longDate=(day:string)=>new Date(day+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+type Mode='label'|'flat';
+const modes=[{value:'label' as const,label:'Por label'},{value:'flat' as const,label:'Lista única'}];
 
-function peopleText(task:Task){
- const {primary,others}=primaryPerson(task);
- return [primary,...others].filter(Boolean).map(p=>p!.name).join(', ');
-}
-function reviewText(record:RadarRecord,pending:boolean){
- if(pending)return 'Revisão pendente';
- return `Próxima revisão ${longDate(record.nextReview!)}`;
-}
-
-export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea,onRefresh,onOpenTask,onSaveTask,onCreated,onCreateAction,onClose}:Props){
+export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea,onRefresh,onOpenTask,onSaveTask,onToggleLabel,onCreated,onCreateAction,onClose}:Props){
  const radarId=radarLabelId(labels);
  const themeTasks=useMemo(()=>tasks.filter(t=>isRadarTheme(t,radarId)),[tasks,radarId]);
  const radar=useRadar(userId,useMemo(()=>themeTasks.map(t=>t.id),[themeTasks]));
@@ -44,12 +41,24 @@ export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea
  const [openId,setOpenId]=useState('');
  // Link vindo do Modo IA: abre o tema pedido.
  useEffect(()=>{if(focus)setOpenId(focus.id);},[focus?.key]);
- const [creating,setCreating]=useState(false);
+ // Labels já marcadas em "Novo tema"; null = formulário fechado.
+ const [newLabels,setNewLabels]=useState<string[]|null>(null);
+ const [mode,setMode]=usePreference<Mode>(userId,'radar-mode','label');
+ const [closed,setClosed]=usePreference<string[]>(userId,'radar-closed-groups',[]);
  const themes:RadarTheme[]=themeTasks.flatMap(task=>radar.records[task.id]?[{task,record:radar.records[task.id]}]:[]);
  const counters=radarCounters(themes,radar.today);
  const shown=sortThemes(filterThemes(themes,filters,radar.today),radar.today);
  const open=themes.find(t=>t.task.id===openId);
  const filtered=!!filters.query||filters.temperature!=='todas'||filters.pendingOnly;
+ const groups=groupThemes(shown,labels,radarId);
+ const allClosed=groups.every(group=>closed.includes(group.id));
+
+ async function changeLabel(taskId:string,labelId:string){
+  const saved=await onToggleLabel(taskId,labelId);
+  // O tema pode ter mudado de grupo: devolve o foco à linha onde ele está agora.
+  if(saved)requestAnimationFrame(()=>document.querySelector<HTMLElement>(`[data-theme-row="${taskId}"]`)?.focus());
+ }
+ const row=(theme:RadarTheme,groupId?:string)=><ThemeRow key={theme.task.id} theme={theme} today={radar.today} labels={labels} radarId={radarId} groupId={groupId} onOpen={()=>setOpenId(theme.task.id)} onToggleLabel={labelId=>void changeLabel(theme.task.id,labelId)}/>;
 
  return <div className="radar tc" style={{maxWidth:920,width:'100%',display:'flex',flexDirection:'column',gap:16}}>
   <div style={{display:'flex',flexWrap:'wrap',alignItems:'flex-start',gap:12}}>
@@ -57,7 +66,7 @@ export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea
     <h1 style={{margin:0,fontSize:24,lineHeight:1.2,fontWeight:600}}>Radar</h1>
     <p className="desc" style={{marginTop:4,fontSize:14}}>Temas para acompanhar de perto. O Radar monitora; a tarefa executa. Temas não entram no planejamento da semana.</p>
    </div>
-   <button type="button" className="btn btn-p" onClick={()=>setCreating(true)}><Plus size={16} aria-hidden="true"/>Novo tema</button>
+   <button type="button" className="btn btn-p" onClick={()=>setNewLabels([])}><Plus size={16} aria-hidden="true"/>Novo tema</button>
   </div>
   <div className="tc-summary">
    <div className="tc-card-s" style={{padding:'12px 16px'}}><div className="desc">Monitorados</div><div style={{fontSize:24,fontWeight:600}}>{counters.monitored}</div></div>
@@ -78,30 +87,23 @@ export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea
     Só revisão pendente
    </span>
   </div>
+  <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center',justifyContent:'space-between'}}>
+   <Seg label="Organização da lista" value={mode} options={modes} onChange={setMode}/>
+   {mode==='label'&&!filtered&&groups.length>0&&<button type="button" className="btn btn-g btn-sm" onClick={()=>setClosed(allClosed?[]:groups.map(group=>group.id))}>{allClosed?'Expandir todos':'Recolher todos'}</button>}
+  </div>
   {radar.error&&<div role="alert" className="notice">Não foi possível sincronizar o Radar: {radar.error}</div>}
   {!radar.ready&&<p className="desc" role="status">Carregando o Radar…</p>}
   {radar.ready&&!shown.length&&<section className="tc-card-s" style={{padding:24}}>
    <h2 style={{margin:0,fontSize:16,fontWeight:600}}>{filtered?'Nenhum tema com esses filtros':'Nenhum tema no Radar'}</h2>
    <p className="desc" style={{marginTop:4}}>{filtered?'Ajuste a busca ou os filtros.':'Use “Novo tema” para criar o primeiro, ou aplique a label Radar a uma tarefa.'}</p>
   </section>}
-  {shown.map(({task,record})=>{
-   const pending=reviewPending(record,radar.today);
-   const people=peopleText(task);
-   const summary=(record.notes||task.description||'').trim();
-   return <button key={task.id} type="button" className="tc-card-s radar-card" style={{padding:16,textAlign:'left',display:'flex',flexDirection:'column',gap:8,cursor:'pointer',font:'inherit',color:'inherit'}} onClick={()=>setOpenId(task.id)}>
-    <span style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
-     <span style={{fontSize:16,fontWeight:600,flex:'1 1 200px'}}>{task.title}</span>
-     <span className={'badge '+tones[record.temperature]}>{temperatureNames[record.temperature]}</span>
-     {task.situation==='waiting'&&<span className="badge b-s">Aguardando retorno</span>}
-    </span>
-    {summary&&<span className="desc" style={{display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden',whiteSpace:'pre-line'}}>{summary}</span>}
-    <span className="desc" style={{display:'flex',flexWrap:'wrap',gap:'4px 12px',fontSize:13}}>
-     {people&&<span>{people}</span>}
-     <span style={{color:pending?'var(--tc-danger)':undefined,fontWeight:pending?600:undefined}}>{reviewText(record,pending)}</span>
-    </span>
-   </button>;
-  })}
-  {open&&<RadarDetail key={open.task.id} theme={open} tasks={tasks} radar={radar} people={people} radarId={radarId} onRefresh={onRefresh} onSaveTask={onSaveTask} onClose={()=>setOpenId('')} onEditTask={onOpenTask} onCreateAction={onCreateAction} onEnd={async()=>{const ok=await onClose(open.task.id);if(ok)setOpenId('');return ok;}}/>}
- {creating&&<NewThemeDialog people={people} defaultArea={defaultArea} onClose={()=>setCreating(false)} onCreate={async draft=>{const result=await radar.createTheme(draft,ensurePerson,onRefresh);if('error' in result)return result.error;setCreating(false);setOpenId(result.id);onCreated();return '';}}/>}
+  {mode==='flat'&&shown.length>0&&<section className="tc-card-s rd-list" aria-label="Temas">{shown.map(theme=>row(theme))}</section>}
+  {mode==='label'&&groups.map(group=><RadarGroup key={group.id} group={group} today={radar.today} open={filtered||!closed.includes(group.id)} locked={filtered}
+   onToggle={()=>setClosed(ids=>ids.includes(group.id)?ids.filter(id=>id!==group.id):[...ids,group.id])}
+   onNew={group.id===noLabelGroup?undefined:()=>setNewLabels([group.id])}>
+   {group.items.map(theme=>row(theme,group.id))}
+  </RadarGroup>)}
+  {open&&<RadarDetail key={open.task.id} theme={open} tasks={tasks} radar={radar} people={people} labels={labels} radarId={radarId} onRefresh={onRefresh} onSaveTask={onSaveTask} onClose={()=>setOpenId('')} onEditTask={onOpenTask} onCreateAction={onCreateAction} onEnd={async()=>{const ok=await onClose(open.task.id);if(ok)setOpenId('');return ok;}}/>}
+ {newLabels&&<NewThemeDialog people={people} labels={labels} radarId={radarId} defaultArea={defaultArea} defaultLabelIds={newLabels} onClose={()=>setNewLabels(null)} onCreate={async draft=>{const result=await radar.createTheme(draft,ensurePerson,onRefresh);if('error' in result)return result.error;setNewLabels(null);setOpenId(result.id);onCreated();return '';}}/>}
  </div>;
 }

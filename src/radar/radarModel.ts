@@ -90,19 +90,25 @@ export type ThemeDraft={
  nextReview:string;
  notes:string;
  personName:string;
+ /** Labels do tema, sem a label Radar. */
+ labelIds:string[];
 };
-export function emptyDraft(today=saoPauloDay(),area:Task['area']='Profissional'):ThemeDraft{
- return {title:'',description:'',area,temperature:'observar',intervalDays:defaultInterval,nextReview:addDays(today,defaultInterval),notes:'',personName:''};
+export function emptyDraft(today=saoPauloDay(),area:Task['area']='Profissional',labelIds:string[]=[]):ThemeDraft{
+ return {title:'',description:'',area,temperature:'observar',intervalDays:defaultInterval,nextReview:addDays(today,defaultInterval),notes:'',personName:'',labelIds};
 }
-export function draftFromTheme({task,record}:RadarTheme):ThemeDraft{
+export function draftFromTheme({task,record}:RadarTheme,radarId?:string):ThemeDraft{
  return {
   title:task.title,description:task.description??'',area:task.area,
   temperature:record.temperature,intervalDays:record.intervalDays,nextReview:record.nextReview??'',notes:record.notes,
   personName:primaryPerson(task).primary?.name??'',
+  labelIds:(task.labelIds??[]).filter(id=>id!==radarId),
  };
 }
+export function sameLabels(a:string[],b:string[]){
+ return a.length===b.length&&a.every(id=>b.includes(id));
+}
 export function draftChanged(a:ThemeDraft,b:ThemeDraft){
- return (Object.keys(a) as (keyof ThemeDraft)[]).some(key=>a[key]!==b[key]);
+ return (Object.keys(a) as (keyof ThemeDraft)[]).some(key=>key==='labelIds'?!sameLabels(a.labelIds,b.labelIds):a[key]!==b[key]);
 }
 /** Mudar a periodicidade reagenda a revisão só enquanto a data ainda é a sugerida (hoje + periodicidade). */
 export function withInterval(draft:ThemeDraft,intervalDays:Interval,today=saoPauloDay()):ThemeDraft{
@@ -118,7 +124,7 @@ export function draftError(draft:ThemeDraft){
 export function newThemeArgs(taskId:string,draft:ThemeDraft,people:{name:string;personId:string|null;role:'involved'}[]){
  return {
   p_task:taskId,
-  p_fields:{title:draft.title.trim(),description:draft.description.trim(),area:draft.area==='Pessoal'?'personal':'professional'},
+  p_fields:{title:draft.title.trim(),description:draft.description.trim(),area:draft.area==='Pessoal'?'personal':'professional',label_ids:draft.labelIds},
   p_radar:{temperature:draft.temperature,review_interval_days:draft.intervalDays,next_review_date:draft.nextReview||null,notes:draft.notes},
   p_people:people,
  };

@@ -145,6 +145,29 @@ begin
  if not exists(select 1 from public.torre_tasks where id='bbf30100-0000-4000-8000-000000000003' and radar_task_id is null and archived_at is null) then raise exception 'Unlink failed'; end if;
 end $$;
 
+-- "Novo tema" com labels: grava Radar e as escolhidas, sem repetir; label inválida recusa tudo.
+reset role;
+insert into public.torre_labels(id,user_id,name,archived) values
+ ('ccf30100-0000-4000-8000-000000000011','aaf30100-0000-4000-8000-000000000001','Contratos',false),
+ ('ccf30100-0000-4000-8000-000000000012','aaf30100-0000-4000-8000-000000000001','Antiga',true),
+ ('ccf30100-0000-4000-8000-000000000021','aaf30100-0000-4000-8000-000000000002','Alheia',false);
+set local role authenticated;
+do $$
+declare bad uuid;
+begin
+ perform public.torre_create_radar_theme('bbf30100-0000-4000-8000-000000000050',
+  jsonb_build_object('title','Com label','area','professional','label_ids',jsonb_build_array('ccf30100-0000-4000-8000-000000000011','ccf30100-0000-4000-8000-000000000011','ccf30100-0000-4000-8000-000000000001')),'{}'::jsonb);
+ if (select array_agg(label_id order by label_id) from public.torre_task_labels where task_id='bbf30100-0000-4000-8000-000000000050')
+  is distinct from array['ccf30100-0000-4000-8000-000000000001','ccf30100-0000-4000-8000-000000000011']::uuid[] then raise exception 'New theme labels wrong'; end if;
+ foreach bad in array array['ccf30100-0000-4000-8000-000000000012','ccf30100-0000-4000-8000-000000000021','ccf30100-0000-4000-8000-000000000099']::uuid[] loop
+  begin
+   perform public.torre_create_radar_theme('bbf30100-0000-4000-8000-000000000051',jsonb_build_object('title','Label ruim','area','professional','label_ids',jsonb_build_array(bad)),'{}'::jsonb);
+   raise exception 'Invalid label accepted';
+  exception when others then if sqlerrm<>'Label inválida' then raise; end if; end;
+ end loop;
+ if exists(select 1 from public.torre_tasks where id='bbf30100-0000-4000-8000-000000000051') then raise exception 'Invalid label left a task behind'; end if;
+end $$;
+
 -- Usuário sem etiqueta Radar: a função cria a dele, sem tocar na de outro usuário.
 reset role;
 insert into auth.users(id) values ('aaf30100-0000-4000-8000-000000000003');

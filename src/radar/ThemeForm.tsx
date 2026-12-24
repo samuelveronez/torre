@@ -1,12 +1,17 @@
 import {useId} from 'react';
 import {Seg} from '@/ui-kit/Seg';
+import {LabelChips} from '@/ui-kit/LabelChips';
+import type {Label} from '@/features';
 import {TaskPersonField} from '@/TaskPeopleEditor';
 import {intervalOptions,temperatureNames,withInterval,type Interval,type Temperature,type ThemeDraft} from './radarModel';
+import {themeLabelOptions} from './themeGroups';
 
 type Props={
  draft:ThemeDraft;
  onChange:(draft:ThemeDraft)=>void;
  people:{id:string;name:string}[];
+ labels:Label[];
+ radarId?:string;
  extraPeople?:number;
  autoFocus?:boolean;
 };
@@ -16,7 +21,7 @@ const intervalChoices=intervalOptions.map(value=>({value:String(value),label:`${
 const areaChoices=[{value:'Profissional' as const,label:'Profissional'},{value:'Pessoal' as const,label:'Pessoal'}];
 
 /** Campos do tema, iguais em "Novo tema" e no detalhe (PRD v1.4, CA12). */
-export function ThemeForm({draft,onChange,people,extraPeople=0,autoFocus=false}:Props){
+export function ThemeForm({draft,onChange,people,labels,radarId,extraPeople=0,autoFocus=false}:Props){
  const id=useId();
  const set=(fields:Partial<ThemeDraft>)=>onChange({...draft,...fields});
  return <>
@@ -27,6 +32,10 @@ export function ThemeForm({draft,onChange,people,extraPeople=0,autoFocus=false}:
   <div className="f">
    <label className="lab" htmlFor={`${id}-desc`}>Descrição</label>
    <textarea id={`${id}-desc`} className="inp" rows={2} placeholder="Do que se trata este tema" value={draft.description} onChange={e=>set({description:e.target.value})}/>
+  </div>
+  <div className="f"><span className="lab">Labels</span>
+   <LabelChips labels={themeLabelOptions(labels,draft.area,draft.labelIds,radarId)} selected={draft.labelIds} onChange={labelIds=>set({labelIds})}/>
+   <span className="desc">Definem em quais grupos do Radar o tema aparece.</span>
   </div>
   <div className="f"><span className="lab">Temperatura</span>
    <Seg label="Temperatura" value={draft.temperature} options={temperatureChoices} onChange={temperature=>set({temperature})}/>
