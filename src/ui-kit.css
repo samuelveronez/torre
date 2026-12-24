@@ -401,10 +401,8 @@
 .tc.dh{container-type:inline-size;width:100%;max-width:1360px;margin:0 auto;display:flex;flex-direction:column;gap:24px;font-variant-numeric:tabular-nums;--muted-foreground:#52525b;--dh-soft:var(--tc-th)}
 [data-theme=dark] .tc.dh{--muted-foreground:#c4c4cc}
 .tc .dh-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
-.tc .dh-head h1{margin:4px 0 8px;font-size:32px;font-weight:600;line-height:1.2;letter-spacing:-.03em}
-.tc .dh-eyebrow{margin:0;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.tc .dh-head h1{margin:0 0 4px;font-size:26px;font-weight:600;line-height:1.2;letter-spacing:-.03em}
 .tc .dh-subtitle{margin:0;font-size:14px;color:var(--muted-foreground)}
-.tc .dh-subtitle strong{font-weight:500}
 .tc .dh-head-actions{display:flex;align-items:center;gap:8px}
 .tc .dh-date{display:flex;gap:2px;padding:3px;border:1px solid var(--tc-border);border-radius:8px;background:var(--background)}
 .tc .dh-grid{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:32px;align-items:start}
@@ -446,7 +444,7 @@
 .tc .dh-target{color:var(--muted-foreground)}
 .tc .dh-target[aria-pressed=true]{color:var(--tc-chip-on)}
 .tc .dh-chip{margin:16px 0 4px}
-.tc .dh-list-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;font-size:12px;color:var(--muted-foreground)}
+.tc .dh-list-foot{display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:16px 0;font-size:12px;color:var(--muted-foreground)}
 .tc .dh-link{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0;border:0;background:transparent;color:var(--tc-chip-on);font:inherit;font-size:13px;cursor:pointer}
 .tc .dh-link:hover{text-decoration:underline}
 .tc .dh-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 16px;text-align:center;color:var(--muted-foreground)}
@@ -478,7 +476,7 @@
 }
 @container (max-width:599px){
  .tc .dh-head{flex-direction:column;align-items:stretch;gap:12px}
- .tc .dh-head h1{font-size:26px}
+ .tc .dh-head h1{font-size:22px}
  .tc .dh-head-actions{justify-content:space-between}
  .tc .dh-focus-top{padding:4px 8px 0 16px}
  .tc .dh-focus-body{padding:4px 16px 12px}

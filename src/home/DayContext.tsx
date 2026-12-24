@@ -42,7 +42,7 @@ export function DayContext({overview,inboxCount,onLate,onWaiting,onInbox}:Props)
   </section>
   <section aria-label="Caixa de entrada">
    <div className="dh-context-title"><h2>Caixa de entrada</h2><Inbox size={16} aria-hidden="true"/></div>
-   <p className="desc">{inboxCount?<><b>{plural(inboxCount,'captura','capturas')}</b> esperando revisão. Organize quando fizer sentido.</>:'Nenhuma captura esperando revisão.'}</p>
+   <p className="desc">{inboxCount?<><b>{plural(inboxCount,'captura','capturas')}</b> esperando revisão.</>:'Nenhuma captura esperando revisão.'}</p>
    <button type="button" className="dh-link" onClick={onInbox}>{inboxCount?'Revisar caixa de entrada':'Abrir caixa de entrada'}<ArrowRight size={14} aria-hidden="true"/></button>
   </section>
  </aside>;

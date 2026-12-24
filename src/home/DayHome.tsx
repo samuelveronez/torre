@@ -60,13 +60,10 @@ export function DayHome(props:Props){
  return <div className="tc tc-day dh">
   <div className="dh-head">
    <div>
-    <p className="dh-eyebrow">{capitalize(date.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</p>
-    <h1>Seu dia, sob controle.</h1>
+    <h1>{capitalize(date.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</h1>
     <p className="dh-subtitle">{count
-     ? isToday
-      ? <><strong>{plural(count,'tarefa','tarefas')} no seu dia.</strong> Uma de cada vez.</>
-      : <strong>{plural(count,'tarefa planejada','tarefas planejadas')} para este dia.</strong>
-     : 'Nada planejado para este dia.'}</p>
+     ? plural(count,'tarefa planejada','tarefas planejadas')
+     : 'Nada planejado'}</p>
    </div>
    <div className="dh-head-actions">
     <button type="button" className="btn btn-g" onClick={onWeek}><CalendarDays size={16} aria-hidden="true"/>Planejar semana</button>

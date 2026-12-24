@@ -83,7 +83,7 @@ async function open({theme='light',width=1440,height=1000}={}){
  page.on('pageerror',error=>errors.push(error.message));
  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
  await page.goto(baseUrl);
- await page.getByRole('heading',{name:'Seu dia, sob controle.'}).waitFor();
+ await page.getByRole('complementary',{name:'Contexto do dia'}).waitFor();
  return {page,context,tables,errors};
 }
 
@@ -167,7 +167,7 @@ async function behaviour(){
  await page.reload();
  await page.getByRole('heading',{name:'Meu dia'}).waitFor();
  await page.getByRole('button',{name:'Usar a nova Home'}).click();
- await page.getByRole('heading',{name:'Seu dia, sob controle.'}).waitFor();
+ await page.getByRole('complementary',{name:'Contexto do dia'}).waitFor();
 
  await page.getByRole('button',{name:'Planejar semana'}).click();
  await page.getByRole('heading',{name:'Agenda semanal'}).waitFor();

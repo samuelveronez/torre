@@ -52,7 +52,8 @@ Cabeçalho da Home anterior alinhado à esquerda acima das ações: dia anterior
 
 Classes `dh-*` em `src/ui-kit.css`, sobre os tokens do app (Segoe UI e azul da marca, não a Inter nem o azul do protótipo). Números tabulares e metadados com contraste reforçado.
 
-- Ordem de leitura: data e título; cartão da tarefa em foco; lista em Foco do dia, Atrasadas, Hoje e Aguardando retorno; coluna com Exceções e acompanhamentos, Resumo do dia e Caixa de entrada.
+- Textos diretos, sem frases de efeito: a ferramenta é de uso pessoal. O título da página é a data.
+- Ordem de leitura: data; cartão da tarefa em foco; lista em Foco do dia, Atrasadas, Hoje e Aguardando retorno; coluna com Exceções e acompanhamentos, Resumo do dia e Caixa de entrada.
 - O cartão principal é compacto. A tarefa dele continua na lista, marcada como Em destaque. Vermelho só para atraso e prioridade alta.
 - Atrasadas, Hoje e Aguardando retorno mostram seis itens e a opção Ver todas. No celular, o alvo de foco sai da linha e fica no menu da tarefa.
 - Não usar `<header>`, `<footer>` ou `<nav>` sem definir fundo e borda: `src/style.css` ainda aplica fundo branco a esses elementos e quebra o tema escuro.

@@ -25,8 +25,8 @@ const tabs:{view:DayView;label:string}[]=[
  {view:'waiting',label:'Aguardando'},
 ];
 const emptyText:Record<DayView,{title:string;text:string}>={
- all:{title:'Um pouco mais de espaço.',text:'Nada planejado para este dia.'},
- focus:{title:'O que merece sua atenção?',text:'Nenhuma tarefa em foco neste dia.'},
+ all:{title:'Nada planejado.',text:'Tarefas com foco, prazo ou reserva neste dia aparecem aqui.'},
+ focus:{title:'Nenhuma tarefa em foco.',text:'Escolha uma pendência abaixo.'},
  waiting:{title:'Nenhum retorno para acompanhar.',text:'Retornos aparecem aqui na data de acompanhamento.'},
  late:{title:'Nada em atraso.',text:'Todas as tarefas estão dentro do prazo ou já planejadas.'},
  done:{title:'Ainda não há tarefas concluídas.',text:'As tarefas concluídas neste dia aparecem aqui.'},
@@ -78,7 +78,7 @@ export function DayList({overview,tasks,view,order,filtered,onView,onOrder,onNew
 
  return <div className="dh-list" id="day-list">
   <div className="dh-list-head">
-   <h2>Seu dia, em ordem<small>{plural(shown,'tarefa','tarefas')}</small></h2>
+   <h2>Tarefas do dia<small>{plural(shown,'tarefa','tarefas')}</small></h2>
    <button type="button" className="btn btn-g" onClick={onNew}><Plus size={16} aria-hidden="true"/>Nova tarefa</button>
   </div>
   <div className="dh-toolbar">
@@ -110,7 +110,6 @@ export function DayList({overview,tasks,view,order,filtered,onView,onOrder,onNew
    </section>}
   </div>
   <div className="dh-list-foot">
-   <span>Concluir é abrir espaço para o que vem.</span>
    <button type="button" className="dh-link" onClick={()=>onView(view==='done'?'all':'done')}>{view==='done'?'Voltar às abertas':`Ver concluídas (${overview.completed.length})`}</button>
   </div>
  </div>;
