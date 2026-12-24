@@ -59,6 +59,9 @@
 .app-shell.tc.menu-compact{grid-template-columns:64px minmax(0,1fr)}
 /* Labels rolam sozinhas; navegação e rodapé ficam sempre à vista. */
 .tc .tc-side-labels{flex:0 1 auto;min-height:140px;overflow-y:auto}
+/* Thin menu scrollbars, visible only on hover or keyboard focus. The space stays reserved, so nothing shifts. */
+.tc.tc-side,.tc .tc-side-labels{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.tc.tc-side:hover,.tc.tc-side:has(:focus-visible),.tc .tc-side-labels:hover,.tc .tc-side-labels:has(:focus-visible){scrollbar-color:var(--tc-switch-off) transparent}
 .tc.tc-side>:not(.tc-side-labels){flex-shrink:0}
 .tc.tc-side{position:sticky;top:0;height:100dvh;overflow-y:auto;box-sizing:border-box;background:var(--tc-side-bg);border-right:1px solid var(--tc-border);padding:8px;display:flex;flex-direction:column;gap:16px;min-width:0}
 .navigation-sheet .tc.tc-side{position:static;height:100%;border-right:0;width:100%}
