@@ -56,7 +56,8 @@ await context.route('https://nvxwqrpztecrvrxoddxf.supabase.co/**',async route=>{
   const body=req.postDataJSON();
   writes.push({rpc:'torre_save_task',body});
   const existing=tables.torre_tasks.find(row=>row.id===body.p_task);
-  if(!existing)tables.torre_tasks.push(task(body.p_task,body.p_fields.title,{due_date:body.p_fields.due_date,priority:body.p_fields.priority,radar_task_id:body.p_fields.radar_task_id}));
+  if(existing)Object.assign(existing,body.p_fields);
+  else tables.torre_tasks.push(task(body.p_task,body.p_fields.title,{due_date:body.p_fields.due_date,priority:body.p_fields.priority,radar_task_id:body.p_fields.radar_task_id}));
   return reply(null);
  }
  if(url.pathname.endsWith('/rpc/torre_create_radar_theme')){
@@ -207,6 +208,7 @@ try{
  assert.equal(tables.torre_tasks.length,tasksBefore);
 
  // CA06: tarefa vinculada, sem herdar a etiqueta, tema continua no Radar.
+ await page.getByRole('tab',{name:'Tarefas'}).click();
  await page.getByPlaceholder('O que precisa ser feito?').fill('Cobrar cronograma');
  await page.getByLabel('Vencimento da tarefa').fill(day(5));
  await page.getByRole('button',{name:'Criar tarefa',exact:true}).click();
@@ -233,6 +235,37 @@ try{
  await page.getByText('Tarefa desvinculada.').waitFor();
  assert.equal(plainRow.radar_task_id,null);
  assert.equal(JSON.stringify(plainRow),plainBefore);
+
+ // Janela ampliada: mostra tarefas e tema juntos e preserva o que não foi salvo.
+ assert.equal(await notes.isVisible(),false,'o painel mostra uma aba por vez');
+ await page.getByRole('tab',{name:/^Tarefas/}).press('ArrowRight');
+ await notes.fill('Rascunho em andamento');
+ await page.getByRole('button',{name:'Ampliar tema'}).click();
+ const linked=page.getByRole('region',{name:'Tarefas vinculadas'});
+ await linked.waitFor();
+ assert.equal(await notes.inputValue(),'Rascunho em andamento');
+ const box=await page.getByRole('dialog',{name:'Editar tema'}).boundingBox();
+ assert.ok(box.width>1000&&Math.abs(box.x-(1440-box.x-box.width))<=2,'janela larga e centralizada');
+ if(process.env.RADAR_SHOT_DIR)await page.screenshot({path:process.env.RADAR_SHOT_DIR+'/radar-ampliado.png'});
+
+ // Concluir e reabrir sem sair do tema.
+ await linked.getByLabel('Concluir Cobrar cronograma').click();
+ await linked.getByText('“Cobrar cronograma” concluída.').waitFor();
+ await linked.getByText('1 de 1 concluída').waitFor();
+ assert.equal(created.status,'completed');
+ await linked.getByRole('button',{name:/^Concluídas/}).click();
+ await linked.getByLabel('Reabrir Cobrar cronograma').click();
+ await linked.getByLabel('Concluir Cobrar cronograma').waitFor();
+ assert.equal(created.status,'todo');
+
+ // Abrir a tarefa por cima e voltar ao tema com o rascunho intacto.
+ await linked.getByRole('button',{name:'Cobrar cronograma',exact:true}).click();
+ await page.getByRole('dialog',{name:'Editar tarefa'}).waitFor();
+ await page.getByRole('button',{name:'Fechar detalhes'}).click();
+ assert.equal(await notes.inputValue(),'Rascunho em andamento');
+ await notes.fill('Contexto atualizado em reunião');
+ await page.getByRole('button',{name:'Voltar ao painel lateral'}).click();
+ assert.equal(await linked.isVisible(),false);
 
  // CA11/CA12: "Novo tema" cria tudo de uma vez (RPC), sem prazo, e o tema aparece na lista.
  await page.keyboard.press('Escape');
@@ -295,6 +328,14 @@ try{
  await page.getByText('Orçamento 2027').waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
  await page.screenshot({path:process.env.RADAR_SHOT_DIR?process.env.RADAR_SHOT_DIR+'/radar-390.png':undefined});
+ // Detalhe no celular: ocupa a tela, sem botão de ampliar e sem conteúdo cortado, nas duas abas.
+ await page.locator('[data-theme-row]').first().click();
+ for(const name of [/^Tarefas/,/^Tema/]){
+  await page.getByRole('tab',{name}).click();
+  assert.equal(await page.locator('.rd-detail,.rd-pane').evaluateAll(list=>list.every(el=>el.scrollWidth<=el.clientWidth+1)),true);
+ }
+ assert.equal(await page.getByRole('button',{name:'Ampliar tema'}).isVisible(),false);
+ await page.getByRole('button',{name:'Fechar tema'}).click();
  await page.setViewportSize({width:1440,height:1000});
 
  // Encerrar tema: arquiva a tarefa-tema e preserva o registro do Radar (RN14).

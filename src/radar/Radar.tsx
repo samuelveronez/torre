@@ -5,7 +5,9 @@ import type {Label} from '@/features';
 import {Seg} from '@/ui-kit/Seg';
 import {Sw} from '@/ui-kit/Sw';
 import {usePreference} from '@/uiState';
-import {RadarDetail,type NewAction} from './RadarDetail';
+import {RadarDetail} from './RadarDetail';
+import type {NewAction} from './LinkedTasks';
+import {linkedSummary} from './linkedTasksModel';
 import {NewThemeDialog} from './NewThemeDialog';
 import {ExportThemesDialog} from './ExportThemesDialog';
 import {useRadar} from './useRadar';
@@ -24,6 +26,8 @@ type Props={
  defaultArea:Task['area'];
  onRefresh:()=>Promise<void>;
  onOpenTask:(id:string)=>void;
+ onCompleteTask:(id:string)=>Promise<unknown>;
+ onReopenTask:(id:string)=>Promise<unknown>;
  onSaveTask:(taskId:string,fields:Pick<ThemeDraft,'title'|'description'|'area'|'personName'|'labelIds'>)=>Promise<boolean>;
  onToggleLabel:(taskId:string,labelId:string)=>Promise<boolean>;
  onCreated:()=>void;
@@ -34,7 +38,7 @@ type Props={
 type Mode='label'|'flat';
 const modes=[{value:'label' as const,label:'Por label'},{value:'flat' as const,label:'Lista única'}];
 
-export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea,onRefresh,onOpenTask,onSaveTask,onToggleLabel,onCreated,onCreateAction,onClose}:Props){
+export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea,onRefresh,onOpenTask,onCompleteTask,onReopenTask,onSaveTask,onToggleLabel,onCreated,onCreateAction,onClose}:Props){
  const radarId=radarLabelId(labels);
  const themeTasks=useMemo(()=>tasks.filter(t=>isRadarTheme(t,radarId)),[tasks,radarId]);
  const radar=useRadar(userId,useMemo(()=>themeTasks.map(t=>t.id),[themeTasks]));
@@ -60,7 +64,7 @@ export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea
   // O tema pode ter mudado de grupo: devolve o foco à linha onde ele está agora.
   if(saved)requestAnimationFrame(()=>document.querySelector<HTMLElement>(`[data-theme-row="${taskId}"]`)?.focus());
  }
- const row=(theme:RadarTheme,groupId?:string)=><ThemeRow key={theme.task.id} theme={theme} today={radar.today} labels={labels} radarId={radarId} groupId={groupId} onOpen={()=>setOpenId(theme.task.id)} onToggleLabel={labelId=>void changeLabel(theme.task.id,labelId)}/>;
+ const row=(theme:RadarTheme,groupId?:string)=><ThemeRow key={theme.task.id} theme={theme} linked={linkedSummary(tasks,theme.task.id,radar.today)} today={radar.today} labels={labels} radarId={radarId} groupId={groupId} onOpen={()=>setOpenId(theme.task.id)} onToggleLabel={labelId=>void changeLabel(theme.task.id,labelId)}/>;
 
  return <div className="radar tc" style={{maxWidth:920,width:'100%',display:'flex',flexDirection:'column',gap:16}}>
   <div style={{display:'flex',flexWrap:'wrap',alignItems:'flex-start',gap:12}}>
@@ -106,7 +110,7 @@ export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea
    onNew={group.id===noLabelGroup?undefined:()=>setNewLabels([group.id])}>
    {group.items.map(theme=>row(theme,group.id))}
   </RadarGroup>)}
-  {open&&<RadarDetail key={open.task.id} theme={open} tasks={tasks} radar={radar} people={people} labels={labels} radarId={radarId} onRefresh={onRefresh} onSaveTask={onSaveTask} onClose={()=>setOpenId('')} onEditTask={onOpenTask} onCreateAction={onCreateAction} onEnd={async()=>{const ok=await onClose(open.task.id);if(ok)setOpenId('');return ok;}}/>}
+  {open&&<RadarDetail key={open.task.id} userId={userId} onCompleteTask={onCompleteTask} onReopenTask={onReopenTask} theme={open} tasks={tasks} radar={radar} people={people} labels={labels} radarId={radarId} onRefresh={onRefresh} onSaveTask={onSaveTask} onClose={()=>setOpenId('')} onEditTask={onOpenTask} onCreateAction={onCreateAction} onEnd={async()=>{const ok=await onClose(open.task.id);if(ok)setOpenId('');return ok;}}/>}
  {exporting&&<ExportThemesDialog themes={shown} tasks={tasks} labels={labels} radarId={radarId} today={radar.today} defaultArea={defaultArea} onClose={()=>setExporting(false)}/>}
  {newLabels&&<NewThemeDialog people={people} labels={labels} radarId={radarId} defaultArea={defaultArea} defaultLabelIds={newLabels} onClose={()=>setNewLabels(null)} onCreate={async draft=>{const result=await radar.createTheme(draft,ensurePerson,onRefresh);if('error' in result)return result.error;setNewLabels(null);setOpenId(result.id);onCreated();return '';}}/>}
  </div>;

@@ -101,3 +101,11 @@ Branch `ui/shadcn-layout`.
   - **Fora desta entrega:** o Modo IA e a captura ainda não leem nem criam subtarefas; em Nova tarefa, elas são incluídas depois de criar, abrindo a tarefa.
   - **Testes:** build, 65 testes de regra, `subtasks.sql` no PGlite (isolamento entre usuários), `subtasks_ui.mjs` (novo), `home_ui`, `radar_ui` e `ui-smoke` com dados simulados.
   - **Publicação:** migration aplicada em 28/12/2026 (versão `20261228222710` no Supabase), com autorização do dono, e site publicado em seguida em https://torre.veronez.app/. A conta real não foi aberta nos testes.
+
+# Radar: tarefas vinculadas e tema ampliado (2026-12-28)
+
+- [x] **Consulta às tarefas vinculadas.** O detalhe do tema ganhou as abas **Tema** e **Tarefas** (a última usada fica lembrada). As tarefas vêm em Atrasadas, A fazer, Aguardando retorno e Concluídas (recolhida), por prazo, com progresso, prioridade, acompanhamento e subtarefas. Dá para concluir e reabrir na própria linha; com 8 ou mais tarefas aparece uma busca. A lista do Radar mostra tarefas abertas e atrasadas de cada tema.
+- [x] **Tema ampliado.** O botão **Ampliar tema** abre uma janela central com tarefas e tema lado a lado (a partir de 1024 px); a escolha fica salva no navegador. Salvar e Encerrar tema ficam no rodapé.
+  - **Código:** `linkedTasksModel.ts`, `LinkedTasks.tsx`, `LinkedTaskRow.tsx` e `LinkPicker.tsx` em `src/radar/`. Sem mudança de banco ou Edge Function.
+  - **Testes:** build, 67 testes de regra, `radar_ui` (ampliado), `subtasks_ui` e `home_ui` com dados simulados; capturas no claro, no escuro e em 390 px.
+  - **Publicação:** pendente; código no branch `claude/fervent-curie-fkg89w`.

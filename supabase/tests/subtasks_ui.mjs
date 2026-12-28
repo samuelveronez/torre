@@ -130,6 +130,7 @@ async function radar(){
  const theme=page.locator('[data-theme-row=p1]');
  await theme.getByLabel('0 de 1 subtarefa concluída').waitFor();
  await theme.click();
+ await page.getByRole('tab',{name:'Tarefas'}).click();
  await page.getByLabel('Concluir subtarefa Definir escopo').click();
  await page.getByText('1 de 1 subtarefa concluída').waitFor();
  await page.getByRole('group',{name:'Subtarefas'}).scrollIntoViewIfNeeded();

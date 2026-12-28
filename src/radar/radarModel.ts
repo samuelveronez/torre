@@ -50,7 +50,7 @@ export function reviewPending(record:Pick<RadarRecord,'nextReview'>,today=saoPau
 
 export type RadarFilters={query:string;temperature:Temperature|'todas';pendingOnly:boolean};
 export const noFilters:RadarFilters={query:'',temperature:'todas',pendingOnly:false};
-const fold=(text:string)=>text.normalize('NFD').replace(/[̀-ͯ]/g,'').toLocaleLowerCase('pt-BR');
+export const fold=(text:string)=>text.normalize('NFD').replace(/[̀-ͯ]/g,'').toLocaleLowerCase('pt-BR');
 const temperatureRank:Record<Temperature,number>={critico:0,atencao:1,observar:2};
 
 export function filterThemes(themes:RadarTheme[],filters:RadarFilters,today=saoPauloDay()){
