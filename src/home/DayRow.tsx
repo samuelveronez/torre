@@ -6,6 +6,7 @@ import type {Task} from '../task';
 import {statusText} from './DayTasks';
 import {followUpText} from './dayModel';
 import {durationText,titleWithDuration} from '@/duration';
+import {SubtaskBadge} from '@/subtasks/SubtaskBadge';
 
 type Props={
  task:Task;
@@ -47,6 +48,7 @@ export function DayRow({task,labels,day,showArea,featured,isNew,onOpen,onComplet
     {featured&&<span className="dh-featured"><Target size={12} aria-hidden="true"/>Em destaque</span>}
     {showArea&&<span>{task.area}</span>}
     {taskLabels.map(l=><span key={l.id} className="dh-label"><span className="dot" style={{background:l.color}}/>{l.name}</span>)}
+    <SubtaskBadge taskId={task.id}/>
     {status.text&&<span style={{color:status.color}}>{status.text}</span>}
     {followUp&&<span className={followUp.late?'dh-danger':undefined}>{followUp.text}</span>}
     {task.priority==='high'&&!task.done&&<span className="dh-flag"><Flag size={12} aria-hidden="true"/>Alta</span>}

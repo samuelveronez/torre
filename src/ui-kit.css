@@ -448,7 +448,7 @@
 .tc .dh-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:13px;color:var(--muted-foreground)}
 .tc .dh-task .dh-meta{column-gap:6px;margin-top:4px}
 .tc .dh-task .dh-meta>:not(:last-child)::after{content:"·";content:"·" / "";margin-left:6px;color:var(--muted-foreground)}
-.tc .dh-task .dh-meta>:is(.dh-flag,.dh-label,.dh-featured):not(:last-child)::after{margin-left:2px}
+.tc .dh-task .dh-meta>:is(.dh-flag,.dh-label,.dh-featured,.st-badge):not(:last-child)::after{margin-left:2px}
 .tc .dh-flag,.tc .dh-label,.tc .dh-featured{display:inline-flex;align-items:center;gap:4px}
 .tc .dh-flag,.tc .dh-danger{color:var(--tc-danger)}
 .tc .dh-featured{color:var(--tc-chip-on)}
@@ -548,3 +548,21 @@
 .tc .qc-tools .tc-listening{flex:1 1 100%}
 .tc .qc-status{font-weight:400;color:var(--muted-foreground)}
 .tc[data-dropping=true] .qc-box{border-color:var(--primary);background:var(--accent)}
+
+/* Subtarefas (src/subtasks) */
+.tc .st-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.tc .st-bar{height:4px;border-radius:2px;background:var(--muted);overflow:hidden}
+.tc .st-bar i{display:block;height:100%;background:var(--primary)}
+.tc .st-list{list-style:none;margin:0;padding:0}
+.tc .st-row{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--tc-row-line)}
+.tc .st-check{display:flex;align-items:center;justify-content:center;width:28px;height:36px;flex:0 0 auto;cursor:pointer}
+.tc .st-title{flex:1;min-width:0;height:36px;min-height:0;padding:0 6px;border:1px solid transparent;border-radius:6px;background:transparent;font:inherit;font-size:14px;color:var(--foreground);text-overflow:ellipsis}
+.tc .st-title:hover{background:var(--tc-th)}
+.tc .st-title:focus{border-color:var(--ring);background:var(--background);outline:none}
+.tc .st-row[data-done] .st-title{text-decoration:line-through;color:var(--muted-foreground)}
+.tc .st-tool{color:var(--muted-foreground)}
+.tc .st-add{display:flex;gap:8px}
+.tc .st-add .inp{flex:1;min-width:0}
+.tc .st-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px;overflow-wrap:anywhere}
+.tc .st-badge{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+@media(hover:none){.tc .st-check{width:44px;height:44px}.tc .st-title{height:44px}}

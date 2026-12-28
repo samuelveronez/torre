@@ -3,6 +3,7 @@ import type {Label} from '@/features';
 import {reviewPending,temperatureNames,type RadarTheme,type Temperature} from './radarModel';
 import {groupLabels} from './themeGroups';
 import {ThemeLabelMenu} from './ThemeLabelMenu';
+import {SubtaskBadge} from '@/subtasks/SubtaskBadge';
 
 type Props={
  theme:RadarTheme;
@@ -40,6 +41,7 @@ export function ThemeRow({theme,today,labels,radarId,groupId,onOpen,onToggleLabe
    <span className="desc rd-line rd-meta">
     {people&&<span>{people}</span>}
     <span style={{color:pending?'var(--tc-danger)':undefined,fontWeight:pending?600:undefined}}>{pending?'Revisão pendente':`Próxima revisão ${shortDate(record.nextReview!)}`}</span>
+    <SubtaskBadge taskId={task.id}/>
     {tags.map(label=><span key={label.id} className="rd-tag"><span className="dot" style={{background:label.color}}/>{groupId?`Também em ${label.name}`:label.name}</span>)}
    </span>
   </button>

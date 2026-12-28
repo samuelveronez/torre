@@ -27,7 +27,7 @@ Stack: React 19 + Vite + Tailwind 4 + shadcn/ui no frontend; Supabase (Postgres 
 ## Comandos
 - `npm run dev` · `npm run build` (tsc + vite) · `npm test` (testes de regra do frontend)
 - `deno test --no-check supabase/tests` · `node supabase/validate-calendar.mjs` (banco via PGlite)
-- Testes de tela com Supabase simulado: `node supabase/tests/home_ui.mjs` (nova Home) e `node scripts/ui-smoke.mjs` (Home nova e anterior e as páginas principais; não cobre Painel, Radar e Baía). Exigem `PLAYWRIGHT_MODULE` e `TORRE_TEST_URL` apontando para o `npm run dev`.
+- Testes de tela com Supabase simulado: `node supabase/tests/home_ui.mjs` (nova Home), `node supabase/tests/subtasks_ui.mjs` (subtarefas) e `node scripts/ui-smoke.mjs` (Home nova e anterior e as páginas principais; não cobre Painel, Radar e Baía). Exigem `PLAYWRIGHT_MODULE` e `TORRE_TEST_URL` apontando para o `npm run dev`.
 - Antes de dar algo por pronto: `npm run build` e `npm test` verdes. Regra nova de negócio = teste novo. Mudança de UI = conferir no `npm run dev`.
 
 ## Regras de segurança (produção)

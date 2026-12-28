@@ -13,6 +13,7 @@ import {durationValue,readDuration} from './duration';
 import {dateKey} from './taskView';
 import {type Task,safeLink,primaryPerson,composePeople} from './task';
 import type {Features} from './features';
+import {SubtaskSection} from '@/subtasks/SubtaskSection';
 
 type Props={features:Features;task:Task;onClose:()=>void;onSave:(task:Task)=>Promise<boolean>;onComplete:(id:string)=>void;onReopen:(id:string)=>void;onPlan:(id:string)=>void;onUnplan:(id:string)=>void};
 type Area=Task['area'];
@@ -27,14 +28,15 @@ export function TaskDetails({features,task,onClose,onSave,onComplete,onReopen,on
  const [link,setLink]=useState(task.link||'');
  const [focusDate,setFocusDate]=useState(task.focusDate||'');
  const [saved,setSaved]=useState(false),[saving,setSaving]=useState(false),[dirty,setDirty]=useState(false),[error,setError]=useState('');
+ const [subtaskDraft,setSubtaskDraft]=useState(false);
  const [confirmDiscard,setConfirmDiscard]=useState(false);
  const panel=useRef<HTMLDivElement>(null);
  const [actionsOpen,setActionsOpen]=useState(false);
  const createdText=task.createdAt?new Date(task.createdAt).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
  const dirtyRef=useRef(false);
- dirtyRef.current=dirty;
+ dirtyRef.current=dirty||subtaskDraft;
 
- const requestClose=()=>{if(saving)return;if(dirty)setConfirmDiscard(true);else onClose();};
+ const requestClose=()=>{if(saving)return;if(dirtyRef.current)setConfirmDiscard(true);else onClose();};
  const touch=()=>{setSaved(false);setDirty(true);};
  const waiting=situation==='waiting';
 
@@ -92,6 +94,7 @@ export function TaskDetails({features,task,onClose,onSave,onComplete,onReopen,on
    <form id="task-editor" className="tc-panel-body" onChange={touch} onSubmit={e=>void submit(e)}>
     <div className="f"><label className="lab" htmlFor="td-title">Tarefa</label><input id="td-title" className="inp" name="title" required maxLength={180} defaultValue={task.title}/></div>
     <div className="f"><label className="lab" htmlFor="td-desc">Descrição</label><textarea id="td-desc" className="inp" name="description" rows={3} defaultValue={task.description||''} placeholder="Contexto, instruções ou próximos passos"/></div>
+    <SubtaskSection taskId={task.id} onDraft={setSubtaskDraft}/>
     <div className="f">
      <label className="lab" htmlFor="td-link">Link de referência</label>
      <input id="td-link" className="inp" name="link" type="url" pattern="https?://.*" value={link} onChange={e=>setLink(e.target.value)} placeholder="https://"/>

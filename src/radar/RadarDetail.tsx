@@ -7,6 +7,7 @@ import {priorities,type Priority} from '@/priority';
 import {primaryPerson,type Task} from '@/task';
 import type {useRadar} from './useRadar';
 import {ThemeForm} from './ThemeForm';
+import {SubtaskSection} from '@/subtasks/SubtaskSection';
 import {draftChanged,draftError,draftFromTheme,sameLabels,linkableTasks,linkedActions,nextReviewDate,reviewPending,type RadarTheme,type ThemeDraft} from './radarModel';
 
 export type NewAction={title:string;priority:Priority;due:string};
@@ -36,6 +37,7 @@ export function RadarDetail({theme,tasks,radar,people,labels,radarId,onRefresh,o
  const [title,setTitle]=useState('');
  const [priority,setPriority]=useState<Priority>('none');
  const [due,setDue]=useState('');
+ const [subtaskDraft,setSubtaskDraft]=useState(false);
  const [confirmEnd,setConfirmEnd]=useState(false);
  const [busy,setBusy]=useState(false);
  const [linking,setLinking]=useState(false);
@@ -48,7 +50,7 @@ export function RadarDetail({theme,tasks,radar,people,labels,radarId,onRefresh,o
  const extraPeople=primaryPerson(task).others.length;
 
  function requestClose(){
-  if(dirty&&!window.confirm('Há alterações não salvas. Fechar mesmo assim?'))return;
+  if((dirty||subtaskDraft)&&!window.confirm('Há alterações não salvas. Fechar mesmo assim?'))return;
   onClose();
  }
  async function save(){
@@ -110,6 +112,8 @@ export function RadarDetail({theme,tasks,radar,people,labels,radarId,onRefresh,o
      <button type="button" className="btn btn-p btn-sm" disabled={!dirty||status==='saving'} onClick={()=>void save()}>Salvar</button>
      <span className="desc" role="status" style={{color:problem||status==='error'?'var(--tc-danger)':undefined}}>{problem||(status==='saving'?'Salvando…':status==='saved'&&!dirty?'Tema salvo.':status==='error'?'Não foi possível salvar. Tente novamente.':dirty?'● Alterações não salvas':'')}</span>
     </div>
+    <hr className="sep"/>
+    <SubtaskSection taskId={task.id} onDraft={setSubtaskDraft}/>
     <hr className="sep"/>
     <div className="f"><span className="lab">Ações vinculadas</span>
      {!actions.length&&<span className="desc">Nenhuma ação criada para este tema.</span>}

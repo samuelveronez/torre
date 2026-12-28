@@ -24,7 +24,6 @@ Decisões do dono registradas em 24/12/2026.
 | Mensagens executivas prontas | Rejeitada | Ideia do Master Context de transformar temas em mensagens executivas estruturadas. |
 | Mapa de relacionamento com stakeholders | Rejeitada | Ideia do Master Context de mapear influência e alinhamento e sugerir ações por pessoa. |
 | Simulador de conversas difíceis | Rejeitada | Ideia do Master Context de treinar respostas e receber avaliação e sugestões. |
-| Subtarefas | Rejeitada | Criar um nível de tarefas filhas com prazo, duração, prioridade e progresso próprios. |
 | Labels pai e filha | Rejeitada | Criar uma hierarquia como “Squad A → Grandes Entregas” e fazer o filtro da label pai incluir as filhas. |
 | Vincular atas de 1:1 à agenda | Rejeitada | Vincular a ata ao compromisso específico no calendário. As atas por pessoa e os combinados já existem em Pessoas e conversas. |
 | Revisar sugestões da Caixa de entrada antes de criar tarefas | Rejeitada | Selecionar e aceitar as sugestões antes da criação. O fluxo atual cria as tarefas na triagem e oferece desfazer. |
@@ -36,6 +35,7 @@ Decisões do dono registradas em 24/12/2026.
 | Nova Home “Meu dia” | Implementada em 24/12/2026 | Protótipo levado ao app com dados reais. A Home anterior continua disponível por um tempo, a pedido do dono. [Registro de progresso](PROGRESSO.md) |
 | Vincular a pessoa na criação da tarefa por combinado | Publicado e validado em produção | Desde 24/12/2026, **Salvar e criar tarefas** vincula a nova tarefa em **Aguardando retorno** à pessoa cadastrada na conta. Nomes sem cadastro ficam como texto. [Registro de progresso](PROGRESSO.md#vínculo-de-pessoas-nos-combinados) · [Commit de implementação](https://github.com/samuelveronez/torre/commit/658c919066b26ffddfa5bf92fff9236da184b99e) |
 | Divulgar avanços dos temas | Implementada em 24/12/2026, publicada em 28/12/2026 | O Radar ganhou **Exportar**: Markdown dos temas para copiar ou baixar. O formato final fica com o agente de IA do dono. Temas já encerrados não entram. [Registro de progresso](PROGRESSO.md) |
+| Subtarefas | Implementada em 28/12/2026, publicação pendente | Rejeitada em 24/12/2026 e retomada a pedido do dono. Etapas simples, com ordem e progresso, em tarefas e temas do Radar; sem prazo, duração ou prioridade próprios. [Registro de progresso](PROGRESSO.md) |
 | Área “Decidir” | Arquivada | Conceito da nova Home para destacar o que está esperando uma decisão do dono, ao lado de Executar e Monitorar. O protótipo avançou com **Exceções e acompanhamentos**, que mostra atrasos e retornos. [Registro da nova Home](PROGRESSO.md) |
 | Painel Consolidado de 20/10 | Implementado e arquivado | Publicado em 20/10/2026 para desktop e tablet. A tela **Painel** reúne Prazos, Bloqueios, Temas e uma simulação de vencimentos. Em Bloqueios, **Cobrar** abre o Modo IA com um pedido preparado a partir das pendências da pessoa. [Publicação do Painel](https://github.com/samuelveronez/torre/commit/52e0edf) · [Fluxo de cobrança](https://github.com/samuelveronez/torre/commit/b6756ad) |
 | Radar: histórico das anotações | Arquivada | Ideia de guardar versões anteriores das notas dos temas. |

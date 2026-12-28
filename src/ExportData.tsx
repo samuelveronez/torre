@@ -4,6 +4,7 @@ import {SectionHeader} from './ui-kit/SectionHeader';
 
 const tables = [
   'torre_tasks',
+  'torre_subtasks',
   'torre_scheduled_blocks',
   'torre_work_hours',
   'torre_preferences',

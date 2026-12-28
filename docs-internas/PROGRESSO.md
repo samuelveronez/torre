@@ -91,3 +91,13 @@ Branch `ui/shadcn-layout`.
 - [x] **X duplicado na busca do topo (24/12/2026; publicado).** Com foco no campo, o navegador mostrava o próprio botão de limpar ao lado do botão da Torre. O nativo foi escondido só em `.tc-search`; as buscas do Radar continuam usando o nativo. Build, 55 testes de regra e `home_ui.mjs` passaram; conferido por captura no claro e no escuro.
 - [x] **Barra de rolagem do menu lateral (24/12/2026; publicado).** Fina e invisível em repouso; aparece ao passar o mouse ou navegar pelo teclado. O espaço dela fica reservado, então nada se desloca. Conferida por captura no claro e no escuro.
 - [x] **Nomes com "s" em Tarefas › Aguardando (24/12/2026; publicado).** O agrupamento por pessoa trocava a letra "s" por espaço ("Cassio" virava "Ca io"). Só a exibição era afetada; os dados não mudaram. Corrigido em `src/taskView.ts`, com teste em `task_view_test.ts`.
+
+# Subtarefas (2026-12-28)
+
+- [x] **Subtarefas em tarefas e temas do Radar.** Seção **Subtarefas** em Editar tarefa e Editar tema: adicionar, concluir, renomear, subir, descer e remover (com desfazer). Colar uma lista cria uma subtarefa por linha. Cada mudança é salva na hora, sem o botão Salvar. As listas de Tarefas, Meu dia (nova Home) e Radar mostram o progresso (2/5).
+  - **Projetos:** a Torre não tem uma entidade "projeto". Os temas do Radar, que já reúnem tarefas vinculadas, cumprem esse papel e também receberam subtarefas.
+  - **Dados:** tabela nova `torre_subtasks` (`20261228220000_subtasks.sql`), aditiva, com RLS. As subtarefas não são linhas de `torre_tasks`, então não mudam contadores, agenda, Painel, Telegram ou TV. Incluídas em Exportar JSON; o backup diário já copia o banco todo.
+  - **Código:** `src/subtasks/`. A Home anterior não mudou.
+  - **Fora desta entrega:** o Modo IA e a captura ainda não leem nem criam subtarefas; em Nova tarefa, elas são incluídas depois de criar, abrindo a tarefa.
+  - **Testes:** build, 65 testes de regra, `subtasks.sql` no PGlite (isolamento entre usuários), `subtasks_ui.mjs` (novo), `home_ui`, `radar_ui` e `ui-smoke` com dados simulados.
+  - **Publicação:** **pendente.** Código no branch `claude/fervent-curie-fkg89w`; migration não aplicada e site não publicado. Aplicar primeiro a migration e só depois publicar o site: sem a tabela, a seção mostra erro e Exportar JSON falha.

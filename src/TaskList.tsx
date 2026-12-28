@@ -10,6 +10,7 @@ import {dateKey,groupByPerson,matchesTask,newest} from './taskView';
 import {BulkActions,type BatchChange} from './BulkActions';
 import {writeTaskDrag} from './taskDrag';
 import {usePreference} from './uiState';
+import {SubtaskBadge} from '@/subtasks/SubtaskBadge';
 import {formatDue} from './ui-kit/format';
 import {ActiveFilters} from './ui-kit/ActiveFilters';
 
@@ -173,6 +174,7 @@ function TaskTableRow({task:t,features,today,theme,isNew,selecting,selected,onTo
    <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 8px',marginTop:4,fontSize:13,color:'var(--muted-foreground)'}}>
     <span className="badge b-s"><span className="dot" style={{background:t.area==='Profissional'?'var(--primary)':'#8755ad'}}/>{t.area}</span>
     {labels.map(l=><span key={l.id} style={{display:'inline-flex',alignItems:'center',gap:4}}><span className="dot" style={{background:l.color}}/>{l.name}</span>)}
+    <SubtaskBadge taskId={t.id}/>
     {t.situation==='waiting'&&<span>Aguardando · {t.waitingFor}{t.followUp?` · acompanhar ${new Date(t.followUp+'T12:00').toLocaleDateString('pt-BR')}`:''}</span>}
     {t.focusDate&&<span>{t.focusDate===today?'Em foco':`Foco · ${new Date(t.focusDate+'T12:00').toLocaleDateString('pt-BR')}`}</span>}
     {t.at&&<span>{t.reservationKind==='reminder'?'Lembrete':'Reserva'} · {new Date(t.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>}
