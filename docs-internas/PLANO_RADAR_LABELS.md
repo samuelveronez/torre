@@ -1,6 +1,6 @@
 # Plano — Radar agrupado por label
 
-**Data:** 24/12/2026 · **Status:** etapas 1 e 2 publicadas em 24/12/2026; etapa 3 (classificar os temas) com o dono (ver `PROGRESSO.md`) · Complementa o [PRD do Radar](PRD_RADAR_ATENCAO.md)
+**Data:** 24/12/2026 · **Status:** concluído em 24/12/2026 (baixa do dono); mantido como referência · Complementa o [PRD do Radar](PRD_RADAR_ATENCAO.md)
 **Protótipo:** [`PLANO_RADAR_LABELS_prototipo.html`](PLANO_RADAR_LABELS_prototipo.html) (dados fictícios; abrir no navegador)
 
 ## Objetivo

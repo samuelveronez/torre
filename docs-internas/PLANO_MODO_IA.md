@@ -1,6 +1,6 @@
 # Modo IA — plano de implementação
 
-Status: primeira versão implementada para avaliação e CRUD de tarefas e labels. Por orientação do usuário, organização de agenda fica fora desta etapa. Uso e validação em MODO_IA.md.
+Status: concluído (baixa do dono em 24/12/2026); mantido como referência. Organizar a agenda pelo Modo IA foi rejeitado (ver IDEIAS_EM_ABERTO.md). Uso e validação em MODO_IA.md.
 
 ## Objetivo
 

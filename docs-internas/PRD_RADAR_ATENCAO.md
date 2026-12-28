@@ -3,7 +3,7 @@
 **Produto:** Torre de Controle Executiva  
 **Versão:** 1.5 — MVP simplificado (revisado após avaliação)  
 **Data:** 30/10/2026  
-**Status:** v1.4 (Novo tema) implementada e publicada em 30/10/2026; v1.5 (vincular tarefa existente) implementada no código, migration e publicação pendentes do dono — ver `PROGRESSO.md`  
+**Status:** concluído (baixa do dono em 24/12/2026); mantido como referência  
 **Repositório:** `samuelveronez/torre`  
 **Banco:** Supabase — projeto Torre de Controle (`nvxwqrpztecrvrxoddxf`)
 
