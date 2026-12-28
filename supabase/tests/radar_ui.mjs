@@ -266,6 +266,29 @@ try{
  assert.equal(await page.getByLabel('Anotações e contexto atual').inputValue(),'Visitas em fevereiro');
  await page.keyboard.press('Escape');
 
+ // Exportar: prévia, copiar, baixar e filtro por área.
+ await context.grantPermissions(['clipboard-read','clipboard-write']);
+ await page.getByRole('button',{name:'Exportar',exact:true}).click();
+ const exportDialog=page.getByRole('dialog',{name:'Exportar temas'});
+ await exportDialog.getByRole('button',{name:'Todas',exact:true}).click();
+ const exported=await exportDialog.getByLabel('Texto exportado').inputValue();
+ assert.match(exported,/## Orçamento 2027/);
+ assert.match(exported,/### Atualizações no período/);
+ await exportDialog.getByRole('button',{name:'Copiar'}).click();
+ await exportDialog.getByText('Texto copiado.').waitFor();
+ assert.equal((await page.evaluate(()=>navigator.clipboard.readText())).replaceAll('\r\n','\n'),exported);
+ const [file]=await Promise.all([page.waitForEvent('download'),exportDialog.getByRole('button',{name:'Baixar .md'}).click()]);
+ assert.match(file.suggestedFilename(),/^radar-\d{4}-\d{2}-\d{2}\.md$/);
+ if(process.env.RADAR_SHOT_DIR)await page.screenshot({path:process.env.RADAR_SHOT_DIR+'/radar-export.png'});
+ await page.setViewportSize({width:390,height:844});
+ // A janela desliza ao mudar de tamanho: espera assentar e confere que cabe na tela.
+ await page.waitForFunction(()=>{const box=document.querySelector('[role=dialog]').getBoundingClientRect();return box.left>=0&&box.right<=window.innerWidth&&box.bottom<=window.innerHeight;},null,{timeout:5000});
+ assert.equal(await exportDialog.evaluate(node=>node.scrollWidth<=node.clientWidth),true);
+ if(process.env.RADAR_SHOT_DIR)await page.screenshot({path:process.env.RADAR_SHOT_DIR+'/radar-export-390.png'});
+ await page.setViewportSize({width:1440,height:1000});
+ await page.keyboard.press('Escape');
+ await exportDialog.waitFor({state:'detached'});
+
  // Mobile: sem rolagem horizontal.
  await page.keyboard.press('Escape');
  await page.setViewportSize({width:390,height:844});

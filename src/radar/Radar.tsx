@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {Plus,Search} from 'lucide-react';
+import {Plus,Search,Share} from 'lucide-react';
 import type {Task} from '@/task';
 import type {Label} from '@/features';
 import {Seg} from '@/ui-kit/Seg';
@@ -7,6 +7,7 @@ import {Sw} from '@/ui-kit/Sw';
 import {usePreference} from '@/uiState';
 import {RadarDetail,type NewAction} from './RadarDetail';
 import {NewThemeDialog} from './NewThemeDialog';
+import {ExportThemesDialog} from './ExportThemesDialog';
 import {useRadar} from './useRadar';
 import {RadarGroup} from './RadarGroup';
 import {ThemeRow} from './ThemeRow';
@@ -43,6 +44,7 @@ export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea
  useEffect(()=>{if(focus)setOpenId(focus.id);},[focus?.key]);
  // Labels já marcadas em "Novo tema"; null = formulário fechado.
  const [newLabels,setNewLabels]=useState<string[]|null>(null);
+ const [exporting,setExporting]=useState(false);
  const [mode,setMode]=usePreference<Mode>(userId,'radar-mode','label');
  const [closed,setClosed]=usePreference<string[]>(userId,'radar-closed-groups',[]);
  const themes:RadarTheme[]=themeTasks.flatMap(task=>radar.records[task.id]?[{task,record:radar.records[task.id]}]:[]);
@@ -66,6 +68,7 @@ export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea
     <h1 style={{margin:0,fontSize:24,lineHeight:1.2,fontWeight:600}}>Radar</h1>
     <p className="desc" style={{marginTop:4,fontSize:14}}>Temas para acompanhar de perto. O Radar monitora; a tarefa executa. Temas não entram no planejamento da semana.</p>
    </div>
+   <button type="button" className="btn" disabled={!shown.length} onClick={()=>setExporting(true)}><Share size={16} aria-hidden="true"/>Exportar</button>
    <button type="button" className="btn btn-p" onClick={()=>setNewLabels([])}><Plus size={16} aria-hidden="true"/>Novo tema</button>
   </div>
   <div className="tc-summary">
@@ -104,6 +107,7 @@ export function Radar({focus,userId,tasks,labels,people,ensurePerson,defaultArea
    {group.items.map(theme=>row(theme,group.id))}
   </RadarGroup>)}
   {open&&<RadarDetail key={open.task.id} theme={open} tasks={tasks} radar={radar} people={people} labels={labels} radarId={radarId} onRefresh={onRefresh} onSaveTask={onSaveTask} onClose={()=>setOpenId('')} onEditTask={onOpenTask} onCreateAction={onCreateAction} onEnd={async()=>{const ok=await onClose(open.task.id);if(ok)setOpenId('');return ok;}}/>}
+ {exporting&&<ExportThemesDialog themes={shown} tasks={tasks} labels={labels} radarId={radarId} today={radar.today} defaultArea={defaultArea} onClose={()=>setExporting(false)}/>}
  {newLabels&&<NewThemeDialog people={people} labels={labels} radarId={radarId} defaultArea={defaultArea} defaultLabelIds={newLabels} onClose={()=>setNewLabels(null)} onCreate={async draft=>{const result=await radar.createTheme(draft,ensurePerson,onRefresh);if('error' in result)return result.error;setNewLabels(null);setOpenId(result.id);onCreated();return '';}}/>}
  </div>;
 }

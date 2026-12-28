@@ -30,7 +30,7 @@ export function executableTasks(tasks:Task[],radarId?:string){
  return radarId?tasks.filter(t=>!isRadarTheme(t,radarId)):tasks;
 }
 
-const addDays=(day:string,days:number)=>{
+export const addDays=(day:string,days:number)=>{
  const date=new Date(day+'T12:00:00Z');
  date.setUTCDate(date.getUTCDate()+days);
  return date.toISOString().slice(0,10);
