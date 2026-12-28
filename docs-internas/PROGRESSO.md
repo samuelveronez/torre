@@ -100,4 +100,4 @@ Branch `ui/shadcn-layout`.
   - **Código:** `src/subtasks/`. A Home anterior não mudou.
   - **Fora desta entrega:** o Modo IA e a captura ainda não leem nem criam subtarefas; em Nova tarefa, elas são incluídas depois de criar, abrindo a tarefa.
   - **Testes:** build, 65 testes de regra, `subtasks.sql` no PGlite (isolamento entre usuários), `subtasks_ui.mjs` (novo), `home_ui`, `radar_ui` e `ui-smoke` com dados simulados.
-  - **Publicação:** **pendente.** Código no branch `claude/fervent-curie-fkg89w`; migration não aplicada e site não publicado. Aplicar primeiro a migration e só depois publicar o site: sem a tabela, a seção mostra erro e Exportar JSON falha.
+  - **Publicação:** migration aplicada em 28/12/2026 (versão `20261228222710` no Supabase), com autorização do dono, e site publicado em seguida em https://torre.veronez.app/. A conta real não foi aberta nos testes.
