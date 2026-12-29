@@ -38,6 +38,12 @@ async function open({theme='light',width=1440,height=1000,start='Tarefas'}={}){
   if(request.method()==='OPTIONS')return reply({});
   if(url.pathname.startsWith('/auth/'))return reply(user);
   if(url.pathname.includes('/functions/'))return reply({ok:true});
+  if(url.pathname.endsWith('/torre_save_task')){
+   const {p_task,p_fields}=request.postDataJSON();
+   const existing=tables.torre_tasks.find(item=>item.id===p_task);
+   if(existing)Object.assign(existing,p_fields);
+   else tables.torre_tasks.push(task(p_task,p_fields.title,p_fields));
+  }
   if(url.pathname.includes('/rpc/'))return reply(null);
   const name=url.pathname.split('/').pop();
   tables[name]??=[];
@@ -126,17 +132,22 @@ async function editor(){
 }
 
 async function radar(){
- const {page,context,state}=await open({start:'Radar'});
+ const {page,context,tables,state}=await open({start:'Radar'});
  const theme=page.locator('[data-theme-row=p1]');
- await theme.getByLabel('0 de 1 subtarefa concluída').waitFor();
+ // Tema não usa subtarefas; as que vieram de quando era tarefa viram tarefas vinculadas, sem perda.
  await theme.click();
  await page.getByRole('tab',{name:'Tarefas'}).click();
- await page.getByLabel('Concluir subtarefa Definir escopo').click();
- await page.getByText('1 de 1 subtarefa concluída').waitFor();
- await page.getByRole('group',{name:'Subtarefas'}).scrollIntoViewIfNeeded();
+ const notice=page.getByRole('group',{name:'Subtarefas anteriores'});
+ await notice.waitFor();
+ assert.equal(await page.getByLabel('Nova subtarefa').count(),0);
+ assert.equal(await theme.locator('.st-badge').count(),0);
+ await notice.getByRole('button',{name:'Transformar em tarefas vinculadas'}).click();
+ await page.getByRole('region',{name:'Tarefas vinculadas'}).getByRole('button',{name:'Definir escopo',exact:true}).waitFor();
+ await notice.waitFor({state:'detached'});
+ assert.equal(tables.torre_subtasks.some(row=>row.task_id==='p1'),false);
+ assert.deepEqual(tables.torre_tasks.filter(row=>row.radar_task_id==='p1').map(row=>[row.id,row.title]),[['s3','Definir escopo']]);
  await page.screenshot({path:`${shots}/radar.png`});
  await page.getByRole('button',{name:'Fechar tema'}).click();
- await theme.getByLabel('1 de 1 subtarefa concluída').waitFor();
  assert.deepEqual(state.errors,[]);
  await context.close();
 }

@@ -25,6 +25,19 @@ export function radarLabelId(labels:Pick<Label,'id'|'name'|'archived'>[]):string
 export function isRadarTheme(task:Pick<Task,'labelIds'>,radarId?:string){
  return !!radarId&&!!task.labelIds?.includes(radarId);
 }
+/** Tema em acompanhamento: o que foi concluído (só possível na lista antiga) vira histórico em Tarefas › Concluídas. */
+export function isActiveTheme(task:Pick<Task,'labelIds'|'done'>,radarId?:string){
+ return !task.done&&isRadarTheme(task,radarId);
+}
+/** Lista de Tarefas: tudo, menos os temas em acompanhamento. */
+export function listedTasks(tasks:Task[],radarId?:string){
+ return tasks.filter(task=>!isActiveTheme(task,radarId));
+}
+/** Uma tarefa que acabou de virar tema sai da agenda e do foco: temas não são executados (RN01, RN11). */
+export function leavePlanning(before:Task|undefined,after:Task,radarId?:string):Task{
+ const becameTheme=isRadarTheme(after,radarId)&&!(before&&isRadarTheme(before,radarId));
+ return becameTheme?{...after,at:undefined,focusDate:''}:after;
+}
 /** Tarefas executáveis: tudo que não é tema Radar. */
 export function executableTasks(tasks:Task[],radarId?:string){
  return radarId?tasks.filter(t=>!isRadarTheme(t,radarId)):tasks;
@@ -84,6 +97,8 @@ export function linkedActions(tasks:Task[],themeId:string){
 export type ThemeDraft={
  title:string;
  description:string;
+ /** Só no detalhe; "Novo tema" não pede link. */
+ link:string;
  area:Task['area'];
  temperature:Temperature;
  intervalDays:Interval;
@@ -94,11 +109,11 @@ export type ThemeDraft={
  labelIds:string[];
 };
 export function emptyDraft(today=saoPauloDay(),area:Task['area']='Profissional',labelIds:string[]=[]):ThemeDraft{
- return {title:'',description:'',area,temperature:'observar',intervalDays:defaultInterval,nextReview:addDays(today,defaultInterval),notes:'',personName:'',labelIds};
+ return {title:'',description:'',link:'',area,temperature:'observar',intervalDays:defaultInterval,nextReview:addDays(today,defaultInterval),notes:'',personName:'',labelIds};
 }
 export function draftFromTheme({task,record}:RadarTheme,radarId?:string):ThemeDraft{
  return {
-  title:task.title,description:task.description??'',area:task.area,
+  title:task.title,description:task.description??'',link:task.link??'',area:task.area,
   temperature:record.temperature,intervalDays:record.intervalDays,nextReview:record.nextReview??'',notes:record.notes,
   personName:primaryPerson(task).primary?.name??'',
   labelIds:(task.labelIds??[]).filter(id=>id!==radarId),
@@ -118,6 +133,7 @@ export function withInterval(draft:ThemeDraft,intervalDays:Interval,today=saoPau
 export function draftError(draft:ThemeDraft){
  if(!draft.title.trim())return 'Informe um título para o tema.';
  if(draft.title.trim().length>180)return 'O título aceita até 180 caracteres.';
+ if(draft.link.trim()&&!/^https?:\/\/\S+$/i.test(draft.link.trim()))return 'O link precisa começar com http:// ou https:// e não ter espaços.';
  return '';
 }
 /** Argumentos da RPC `torre_create_radar_theme`: o tema nasce sem `due_date` (RN01). */

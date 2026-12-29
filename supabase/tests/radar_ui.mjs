@@ -352,6 +352,71 @@ try{
  assert.equal(await page.getByText('Programa de integração').count(),0);
  assert.equal(await page.getByText('Mudança de escola').count(),0);
 
+ // Tema não é tarefa em nenhuma tela. Dados próprios, para não mexer nas contagens acima.
+ tables.torre_tasks.push(
+  task('30000000-0000-4000-8000-000000000004','Virar tema',{focus_date:day(0),reference_url:'https://exemplo.com/doc'}),
+  task('30000000-0000-4000-8000-000000000005','Tema aguardando',{status:'waiting',waiting_for:'Ana',follow_up_date:day(3)}),
+  task('30000000-0000-4000-8000-000000000006','Tema concluído',{status:'completed',completed_at:'2026-10-02T12:00:00Z'}),
+  task('30000000-0000-4000-8000-000000000007','Tema com prazo hoje',{due_date:day(0)}),
+ );
+ tables.torre_task_labels.push(...['5','6','7'].map(end=>({user_id:uid,task_id:`30000000-0000-4000-8000-00000000000${end}`,label_id:radarLabel})));
+ const records=tables.torre_radar.length;
+ await page.reload();
+ await page.getByRole('button',{name:'Radar',exact:true}).click();
+ await page.getByText('Tema aguardando').waitFor();
+ assert.equal(tables.torre_radar.length,records+2,'tema concluído não ganha registro novo');
+
+ // Área do topo também filtra o Radar.
+ await page.getByRole('button',{name:'Pessoal',exact:true}).click();
+ await page.getByText('Tema aguardando').waitFor({state:'detached'});
+ await page.getByRole('button',{name:'Todas as áreas',exact:true}).click();
+
+ // Tema nunca é tarefa: fora de Tarefas; a label Radar leva ao Radar.
+ await page.getByRole('button',{name:/^Tarefas/}).first().click();
+ await page.getByRole('heading',{name:'Tarefas',exact:true}).waitFor();
+ await page.getByText('Enviar relatório').waitFor();
+ assert.equal(await page.getByText('Tema aguardando').count(),0);
+ await page.getByRole('button',{name:'Agenda semanal',exact:true}).click();
+ await page.getByRole('heading',{name:'Agenda semanal'}).waitFor();
+ assert.equal(await page.getByText('Tema com prazo hoje').count(),0,'tema com prazo não entra na agenda');
+ await page.getByRole('button',{name:'Radar',exact:true}).click();
+ await page.getByRole('heading',{name:'Radar',exact:true}).waitFor();
+
+ // Uma tarefa que recebe a label Radar abre como tema, fora do foco.
+ await page.getByRole('button',{name:/^Tarefas/}).first().click();
+ await page.getByRole('button',{name:'Editar Virar tema'}).click();
+ await page.getByRole('dialog',{name:'Editar tarefa'}).getByRole('group',{name:'Labels'}).getByRole('button',{name:'Radar'}).click();
+ await page.getByRole('button',{name:'Salvar alterações'}).click();
+ const converted=page.getByRole('dialog',{name:'Editar tema'});
+ await converted.waitFor();
+ assert.equal(await page.getByRole('dialog',{name:'Editar tarefa'}).count(),0);
+ assert.equal(await converted.getByLabel('Título',{exact:true}).inputValue(),'Virar tema');
+ assert.equal(await converted.getByRole('button',{name:'Abrir como tarefa'}).count(),0);
+ assert.equal(tables.torre_tasks.find(row=>row.title==='Virar tema').focus_date,null);
+ assert.equal(await converted.getByLabel('Link de referência').inputValue(),'https://exemplo.com/doc');
+ await converted.getByLabel('Link de referência').fill('exemplo');
+ await converted.getByRole('button',{name:'Salvar',exact:true}).click();
+ await converted.getByText(/O link precisa começar/).waitFor();
+ await converted.getByLabel('Link de referência').fill('https://exemplo.com/novo');
+ await converted.getByRole('button',{name:'Salvar',exact:true}).click();
+ await converted.getByText('Tema salvo.').waitFor();
+ assert.equal(tables.torre_tasks.find(row=>row.title==='Virar tema').reference_url,'https://exemplo.com/novo');
+ await page.getByRole('button',{name:'Fechar tema'}).click();
+ // Voltar ao Radar pelo menu não reabre o tema do link.
+ await page.getByRole('button',{name:'Meu dia',exact:true}).click();
+ await page.getByRole('button',{name:'Radar',exact:true}).click();
+ await page.getByRole('heading',{name:'Radar',exact:true}).waitFor();
+ assert.equal(await converted.count(),0);
+
+ // Espera antiga aparece no tema e pode ser encerrada; tema concluído não conta como monitorado.
+ await page.getByText('Tema aguardando').click();
+ await page.getByText(/Aguardando retorno de Ana/).waitFor();
+ await page.getByRole('button',{name:'Encerrar espera'}).click();
+ await page.getByText(/Aguardando retorno de Ana/).waitFor({state:'detached'});
+ assert.equal(tables.torre_tasks.find(row=>row.title==='Tema aguardando').status,'todo');
+ await page.getByRole('button',{name:'Fechar tema'}).click();
+ assert.equal(await page.getByText('Tema concluído').count(),0);
+
  assert.deepEqual(errors,[]);
  console.log('PASS: Radar lista temas, filtra, agrupa por label, edita o tema, revisa, cria tarefa vinculada, vincula tarefa existente, cria tema novo, encerra e mantém temas fora de Meu dia');
 }finally{

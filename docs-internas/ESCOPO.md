@@ -36,7 +36,7 @@ Os dois caminhos permanecem, com destinos claros:
 - IA, anexos, labels, conversas com pessoas e Telegram fazem parte oficial do escopo.
 - Labels classificam e filtram tarefas, sem projetos obrigatórios nem destinos de exportação para Google Tasks.
 - Detalhes editáveis: título, descrição, área, duração (opcional), prioridade, prazo, link HTTP/HTTPS, situação, labels e pessoas envolvidas.
-- Subtarefas: etapas simples dentro de uma tarefa ou de um tema do Radar, com ordem e progresso na linha. Não têm prazo, duração nem prioridade, não ocupam a agenda e não contam como tarefas. Concluir a tarefa não altera as subtarefas, e concluir todas não conclui a tarefa. Para uma etapa com prazo próprio, usar uma tarefa vinculada ao tema.
+- Subtarefas: etapas simples dentro de uma tarefa (temas do Radar usam tarefas vinculadas, não subtarefas), com ordem e progresso na linha. Não têm prazo, duração nem prioridade, não ocupam a agenda e não contam como tarefas. Concluir a tarefa não altera as subtarefas, e concluir todas não conclui a tarefa. Para uma etapa com prazo próprio, usar uma tarefa vinculada ao tema.
 - Tarefas importadas também são editáveis na Torre; alterações ficam na Torre.
 - Prazo e acompanhamento são distintos. Uma captura pode gerar várias tarefas, mantendo origem e revisão.
 

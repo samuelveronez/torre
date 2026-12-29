@@ -3,6 +3,7 @@ import {Seg} from '@/ui-kit/Seg';
 import {LabelChips} from '@/ui-kit/LabelChips';
 import type {Label} from '@/features';
 import {TaskPersonField} from '@/TaskPeopleEditor';
+import {safeLink} from '@/task';
 import {intervalOptions,temperatureNames,withInterval,type Interval,type Temperature,type ThemeDraft} from './radarModel';
 import {themeLabelOptions} from './themeGroups';
 
@@ -14,6 +15,7 @@ type Props={
  radarId?:string;
  extraPeople?:number;
  autoFocus?:boolean;
+ showLink?:boolean;
 };
 
 const temperatureChoices=(Object.keys(temperatureNames) as Temperature[]).map(value=>({value,label:temperatureNames[value]}));
@@ -21,7 +23,7 @@ const intervalChoices=intervalOptions.map(value=>({value:String(value),label:`${
 const areaChoices=[{value:'Profissional' as const,label:'Profissional'},{value:'Pessoal' as const,label:'Pessoal'}];
 
 /** Campos do tema, iguais em "Novo tema" e no detalhe (PRD v1.4, CA12). */
-export function ThemeForm({draft,onChange,people,labels,radarId,extraPeople=0,autoFocus=false}:Props){
+export function ThemeForm({draft,onChange,people,labels,radarId,extraPeople=0,autoFocus=false,showLink=false}:Props){
  const id=useId();
  const set=(fields:Partial<ThemeDraft>)=>onChange({...draft,...fields});
  return <>
@@ -33,6 +35,11 @@ export function ThemeForm({draft,onChange,people,labels,radarId,extraPeople=0,au
    <label className="lab" htmlFor={`${id}-desc`}>Descrição</label>
    <textarea id={`${id}-desc`} className="inp" rows={2} placeholder="Do que se trata este tema" value={draft.description} onChange={e=>set({description:e.target.value})}/>
   </div>
+  {showLink&&<div className="f">
+   <label className="lab" htmlFor={`${id}-link`}>Link de referência</label>
+   <input id={`${id}-link`} className="inp" type="url" placeholder="https://" value={draft.link} onChange={e=>set({link:e.target.value})}/>
+   {safeLink(draft.link)&&<a href={safeLink(draft.link)} target="_blank" rel="noopener noreferrer" style={{fontSize:13,color:'var(--primary)'}}>Abrir referência</a>}
+  </div>}
   <div className="f"><span className="lab">Labels</span>
    <LabelChips labels={themeLabelOptions(labels,draft.area,draft.labelIds,radarId)} selected={draft.labelIds} onChange={labelIds=>set({labelIds})}/>
    <span className="desc">Definem em quais grupos do Radar o tema aparece.</span>

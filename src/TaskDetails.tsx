@@ -15,10 +15,10 @@ import {type Task,safeLink,primaryPerson,composePeople} from './task';
 import type {Features} from './features';
 import {SubtaskSection} from '@/subtasks/SubtaskSection';
 
-type Props={features:Features;task:Task;onClose:()=>void;onSave:(task:Task)=>Promise<boolean>;onComplete:(id:string)=>void;onReopen:(id:string)=>void;onPlan:(id:string)=>void;onUnplan:(id:string)=>void};
+type Props={features:Features;task:Task;onClose:()=>void;onSave:(task:Task)=>Promise<boolean>;onComplete:(id:string)=>void;onReopen:(id:string)=>void;onPlan:(id:string)=>void;onUnplan:(id:string)=>void;/** Tema do Radar a que a tarefa está vinculada. */theme?:Task;onOpenTheme:(id:string)=>void};
 type Area=Task['area'];
 
-export function TaskDetails({features,task,onClose,onSave,onComplete,onReopen,onPlan,onUnplan}:Props){
+export function TaskDetails({features,task,onClose,onSave,onComplete,onReopen,onPlan,onUnplan,theme,onOpenTheme}:Props){
  const initial=primaryPerson(task);
  const others=initial.others;
  const [personName,setPersonName]=useState(initial.primary?.name??'');
@@ -94,6 +94,7 @@ export function TaskDetails({features,task,onClose,onSave,onComplete,onReopen,on
    <form id="task-editor" className="tc-panel-body" onChange={touch} onSubmit={e=>void submit(e)}>
     <div className="f"><label className="lab" htmlFor="td-title">Tarefa</label><input id="td-title" className="inp" name="title" required maxLength={180} defaultValue={task.title}/></div>
     <div className="f"><label className="lab" htmlFor="td-desc">Descrição</label><textarea id="td-desc" className="inp" name="description" rows={3} defaultValue={task.description||''} placeholder="Contexto, instruções ou próximos passos"/></div>
+    {theme&&<div className="f"><span className="lab">Tema do Radar</span><button type="button" className="btn btn-sm" style={{alignSelf:'flex-start',maxWidth:'100%'}} onClick={()=>{if(dirtyRef.current)setConfirmDiscard(true);else onOpenTheme(theme.id);}}><span style={{overflow:'hidden',textOverflow:'ellipsis'}}>{theme.title}</span></button></div>}
     <SubtaskSection taskId={task.id} onDraft={setSubtaskDraft}/>
     <div className="f">
      <label className="lab" htmlFor="td-link">Link de referência</label>

@@ -108,4 +108,9 @@ Branch `ui/shadcn-layout`.
 - [x] **Tema ampliado.** O botão **Ampliar tema** abre uma janela central com tarefas e tema lado a lado (a partir de 1024 px); a escolha fica salva no navegador. Salvar e Encerrar tema ficam no rodapé.
   - **Código:** `linkedTasksModel.ts`, `LinkedTasks.tsx`, `LinkedTaskRow.tsx` e `LinkPicker.tsx` em `src/radar/`. Sem mudança de banco ou Edge Function.
   - **Testes:** build, 67 testes de regra, `radar_ui` (ampliado), `subtasks_ui` e `home_ui` com dados simulados; capturas no claro, no escuro e em 390 px.
+- [x] **Tema não é mais tarefa na interface (29/12/2026).** Tema ativo abre sempre no Radar, venha o clique de onde vier, e não aparece em Tarefas nem na agenda. Saíram do tema: "Abrir como tarefa" e as subtarefas.
+  - **Conversão:** ao receber a label Radar, a tarefa sai do foco e da agenda. Subtarefas que ela já tinha podem virar tarefas vinculadas em um clique; nada é apagado antes de gravar as tarefas.
+  - **Dados antigos:** o link de referência passou para o formulário do tema; a espera ("Aguardando") aparece como aviso e pode ser encerrada. Prazo e prioridade antigos continuam no banco, sem uso. Tema concluído pela lista antiga vira histórico em Tarefas › Concluídas.
+  - **Outras incoerências:** a área do topo agora filtra o Radar; a label Radar no menu e no Modo IA leva ao Radar; Painel e Nova tarefa não oferecem a label Radar; a tarefa vinculada mostra o tema e abre nele.
+  - **Testes:** build, 70 testes de regra, `radar_ui` e `subtasks_ui` (ampliados), `home_ui` e `ui-smoke` com dados simulados.
   - **Publicação:** pendente; código no branch `claude/fervent-curie-fkg89w`.

@@ -444,6 +444,7 @@
 .tc .rd-task .trk-title{overflow-wrap:anywhere}
 .tc .rd-task[data-done] .trk-title{text-decoration:line-through;color:var(--muted-foreground)}
 .tc .rd-task-desc{display:none;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.tc .rd-notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;font-size:13px}
 .tc .rd-search{position:relative}
 .tc .rd-search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted-foreground)}
 .tc .rd-search .inp{padding-left:30px}

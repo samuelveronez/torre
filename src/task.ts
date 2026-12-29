@@ -16,4 +16,11 @@ export function composePeople(primary:{name:string;personId:string}|null,waiting
  const rest=others.filter(p=>{const key=`${p.name.toLocaleLowerCase('pt-BR')}|${p.role}`;if(seen.has(key))return false;seen.add(key);return true;});
  return [...first,...rest];
 }
+/** Quem se aguardava continua ligado à tarefa, agora só como envolvido, sem repetir nomes. */
+export function endWaiting(task:Task):Task{
+ const {primary,others}=primaryPerson(task);
+ const same=(person:TaskPerson)=>person.name.toLocaleLowerCase('pt-BR')===primary?.name.toLocaleLowerCase('pt-BR');
+ const people:TaskPerson[]=primary?[{...primary,role:'involved'},...others.filter(person=>!same(person))]:others;
+ return {...task,situation:'todo',waitingFor:'',followUp:'',people};
+}
 export function safeLink(value?:string){try{const url=new URL(value||'');return ['https:','http:'].includes(url.protocol)?url.href:undefined;}catch{return undefined;}}
